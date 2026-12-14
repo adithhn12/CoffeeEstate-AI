@@ -13,9 +13,11 @@ sys.path.insert(0, str(backend_dir))
 
 from fastapi.testclient import TestClient
 from app.main import app
+from app.config import settings
 from app.database import SessionLocal
 from app.services.vision_service import vision_service
 from app.models.analysis import ImageAnalysis
+from app.models.user import User
 
 class TestCoffeeEstateBackend(unittest.TestCase):
     @classmethod
@@ -32,6 +34,10 @@ class TestCoffeeEstateBackend(unittest.TestCase):
         self.assertIn("model_status", data)
         self.assertIn("device", data)
 
+    @unittest.skipUnless(
+        Path(settings.DEFAULT_MODEL_PATH).is_file(),
+        "Trained model weights are not included in this checkout",
+    )
     def test_02_model_status_loads_trained_weights(self):
         """Verifies that vision service loads the fine-tuned 5-class YOLO checkpoint."""
         info = vision_service.get_model_status_info()
@@ -85,7 +91,41 @@ class TestCoffeeEstateBackend(unittest.TestCase):
 
     def test_06_analysis_history_and_deletion(self):
         """Verifies that analysis history is retrievable and individual records can be safely deleted."""
-        res = self.client.get("/api/analysis/history")
+        test_email = "run_tests_history@example.com"
+        test_username = "run_tests_history"
+
+        with SessionLocal() as db:
+            existing = db.query(User).filter(User.email == test_email).first()
+            if existing:
+                db.delete(existing)
+                db.commit()
+
+        register_res = self.client.post(
+            "/api/auth/register",
+            json={
+                "username": test_username,
+                "email": test_email,
+                "password": "Password123",
+            },
+        )
+        self.assertEqual(register_res.status_code, 201)
+        token = register_res.json()["access_token"]
+        user_id = register_res.json()["user"]["id"]
+
+        with SessionLocal() as db:
+            record = ImageAnalysis(
+                user_id=user_id,
+                original_filename="history_test.jpg",
+                storage_path="history_test.jpg",
+                total_cherries=1,
+                red_count=1,
+                is_sample_data=True,
+            )
+            db.add(record)
+            db.commit()
+
+        headers = {"Authorization": f"Bearer {token}"}
+        res = self.client.get("/api/analysis/history", headers=headers)
         self.assertEqual(res.status_code, 200)
         items = res.json()
         self.assertIsInstance(items, list)
@@ -94,21 +134,32 @@ class TestCoffeeEstateBackend(unittest.TestCase):
         sample_item = next((item for item in items if item.get("is_sample_data")), items[0])
         target_id = sample_item["id"]
 
-        del_res = self.client.delete(f"/api/analysis/history/{target_id}")
+        del_res = self.client.delete(
+            f"/api/analysis/history/{target_id}",
+            headers=headers,
+        )
         self.assertEqual(del_res.status_code, 200)
         self.assertEqual(del_res.json()["message"], "Analysis deleted successfully")
 
     def test_07_whole_plant_mode_and_tile_duplicate_reconciliation(self):
         """Verifies that whole-plant mode processes tiled patches, reconciles duplicates, and suppresses bounding boxes."""
-        test_img = Path("datasets/croppie_coffee/extracted/val/images/1687438155343.jpg")
-        self.assertTrue(test_img.exists(), "Sample test image must exist")
+        import cv2
+        import numpy as np
 
-        with open(test_img, "rb") as f:
-            res = self.client.post(
-                "/api/analysis/upload",
-                data={"confidence_threshold": 0.25, "analysis_mode": "whole_plant"},
-                files={"files": ("canopy_test.jpg", f, "image/jpeg")}
-            )
+        test_img = np.full((640, 640, 3), (45, 120, 45), dtype=np.uint8)
+        cherry_positions = [
+            (80, 80), (180, 80), (280, 80), (380, 80), (480, 80), (580, 80),
+            (80, 180), (180, 180), (280, 180), (380, 180), (480, 180), (580, 180),
+        ]
+        for x, y in cherry_positions:
+            cv2.circle(test_img, (x, y), 10, (20, 20, 220), -1)
+        _, encoded = cv2.imencode(".jpg", test_img)
+
+        res = self.client.post(
+            "/api/analysis/upload",
+            data={"confidence_threshold": 0.25, "analysis_mode": "whole_plant"},
+            files={"files": ("canopy_test.jpg", encoded.tobytes(), "image/jpeg")}
+        )
 
         self.assertEqual(res.status_code, 200)
         data = res.json()

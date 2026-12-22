@@ -1,5 +1,6 @@
 import os
-import shutil
+from contextlib import ExitStack
+from threading import Lock
 import uuid
 import json
 from pathlib import Path
@@ -23,6 +24,7 @@ from app.auth import get_optional_current_user, get_current_user
 router = APIRouter(prefix="/api/analysis", tags=["Ripeness Analysis & CV"])
 sample_data_router = APIRouter(prefix="/api/sample-data", tags=["Sample Data"])
 
+_inference_lock = Lock()
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 MAX_FILE_SIZE = 15 * 1024 * 1024  # 15 MB
 
@@ -32,28 +34,33 @@ def get_model_status():
     return vision_service.get_model_status_info()
 
 @router.post("/upload", response_model=BatchAnalysisResponse)
-async def upload_and_analyze_cherries(
+def upload_and_analyze_cherries(
     section_id: Optional[int] = Form(default=None),
-    confidence_threshold: float = Form(default=0.25),
-    analysis_mode: str = Form(default="branch"),
+    confidence_threshold: float = Form(default=settings.CONFIDENCE_THRESHOLD, ge=0, le=1),
+    analysis_mode: str = Form(default="branch", pattern="^(branch|whole_plant)$"),
     save_to_section: bool = Form(default=True),
     files: List[UploadFile] = File(...),
     current_user: Optional[User] = Depends(get_optional_current_user),
     db: Session = Depends(get_db)
 ):
-    """
-    Accepts one or more coffee cherry photos, verifies image validity,
-    runs the YOLO cherry detection pipeline (Branch close-up or Whole-Plant canopy),
-    calculates class counts, ripeness percentages, and maturity stage.
+    """Run blocking inference in FastAPI's worker pool and save a batch atomically."""
+    with ExitStack() as cleanup:
+        cleanup.callback(db.rollback)
+        result = _analyze_batch(section_id, confidence_threshold, analysis_mode,
+                                save_to_section, files, current_user, db, cleanup)
+        db.commit()
+        cleanup.pop_all()
+        return result
 
-    Rule 1: Anyone can access and analyze photos without login.
-    Rule 2: If the user is logged in, the analysis record is saved to the SQLite database.
 
-    """
+def _analyze_batch(section_id, confidence_threshold, analysis_mode, save_to_section,
+                   files, current_user, db, cleanup):
     section: Optional[Section] = None
     if section_id is not None:
         section = db.query(Section).filter(Section.id == section_id).first()
-        if section and current_user:
+        if not section:
+            raise HTTPException(status_code=404, detail="Section not found")
+        if current_user:
             estate = db.query(Estate).filter(Estate.id == section.estate_id).first()
             if estate and estate.user_id is not None and estate.user_id != current_user.id:
                 raise HTTPException(status_code=403, detail="Unauthorized access to this estate section.")
@@ -71,12 +78,6 @@ async def upload_and_analyze_cherries(
                 effective_section_id = first_section.id
                 section = first_section
                 inferred_variety = section.coffee_variety or inferred_variety
-    elif save_to_section and effective_section_id is None:
-        first_section = db.query(Section).order_by(Section.id).first()
-        if first_section:
-            effective_section_id = first_section.id
-            effective_estate_id = first_section.estate_id
-
     batch_session_id = uuid.uuid4().hex[:16]
 
     if not files:
@@ -90,9 +91,10 @@ async def upload_and_analyze_cherries(
     dark_brown_counts_accum = 0
     low_vis_counts_accum = 0
 
+    prepared = []
     for file in files:
         # 1. Validate file extension
-        ext = Path(file.filename).suffix.lower()
+        ext = Path(file.filename or "").suffix.lower()
         if ext not in ALLOWED_EXTENSIONS:
             raise HTTPException(
                 status_code=400,
@@ -104,59 +106,33 @@ async def upload_and_analyze_cherries(
         safe_filename = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{unique_id}{ext}"
         raw_path = settings.UPLOAD_DIR / "raw" / safe_filename
 
+        with raw_path.open("xb") as buffer:
+            cleanup.callback(raw_path.unlink, missing_ok=True)
+            size = 0
+            while chunk := file.file.read(1024 * 1024):
+                size += len(chunk)
+                if size > MAX_FILE_SIZE:
+                    raise HTTPException(400, f"File '{file.filename}' exceeds maximum allowed size of 15MB")
+                buffer.write(chunk)
+
+        if analysis_mode == "branch":
+            annotated = settings.UPLOAD_DIR / "annotated" / f"{raw_path.stem}_annotated.jpg"
+            cleanup.callback(annotated.unlink, missing_ok=True)
         try:
-            with open(raw_path, "wb") as buffer:
-                content = await file.read()
-                if len(content) > MAX_FILE_SIZE:
-                    raise HTTPException(
-                        status_code=400,
-                        detail=f"File '{file.filename}' exceeds maximum allowed size of 15MB"
-                    )
-                buffer.write(content)
-        except Exception as e:
-            if isinstance(e, HTTPException):
-                raise e
-            raise HTTPException(status_code=500, detail=f"Failed to save upload '{file.filename}': {str(e)}")
+            with _inference_lock:
+                result = vision_service.analyze_image(
+                    image_path=raw_path,
+                    confidence_threshold=confidence_threshold,
+                    save_annotated=(analysis_mode == "branch"),
+                    variety=inferred_variety,
+                    mode=analysis_mode,
+                )
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        prepared.append((file, safe_filename, result))
 
-        # 3. Run Vision Pipeline & Validate Image Content
-        try:
-            analysis_dict = vision_service.analyze_image(
-                image_path=raw_path,
-                confidence_threshold=confidence_threshold,
-                save_annotated=(analysis_mode == "branch"),
-                variety=inferred_variety,
-                mode=analysis_mode
-            )
-            
-            # Additional direct validation check inside the route loop for branch mode
-            evaluable_count = (
-                analysis_dict.get("red_count", 0) +
-                analysis_dict.get("yellow_count", 0) +
-                analysis_dict.get("green_count", 0) +
-                analysis_dict.get("dark_brown_count", 0)
-            )
-            if analysis_mode == "branch" and (analysis_dict.get("total_cherries", 0) < 3 or evaluable_count == 0):
-                raise ValueError("This does not look like a correct image of coffee cherries. Please upload a valid coffee branch image.")
-
-        except ValueError as ve:
-            # Clean up the raw file if it fails validation
-            if os.path.exists(raw_path):
-                try:
-                    os.remove(raw_path)
-                except Exception:
-                    pass
-            raise HTTPException(
-                status_code=400,
-                detail=str(ve)
-            )
-        except Exception as e:
-            if isinstance(e, HTTPException):
-                raise e
-            raise HTTPException(
-                status_code=422,
-                detail=f"Error analyzing image '{file.filename}': {str(e)}"
-            )
-
+    # Avoid holding SQLite's write lock during inference.
+    for file, safe_filename, analysis_dict in prepared:
         # 4. Save ImageAnalysis record to Database ONLY if user is logged in and save_to_section is True
         saved_id = 0
         is_sample = False
@@ -202,8 +178,7 @@ async def upload_and_analyze_cherries(
                     HarvestOperation.section_id == effective_section_id,
                     HarvestOperation.needs_reanalysis == True,
                 ).update({"needs_reanalysis": False})
-            db.commit()
-            db.refresh(db_analysis)
+            db.flush()
             saved_id = db_analysis.id
             is_sample = db_analysis.is_sample_data
 
@@ -437,16 +412,15 @@ def delete_analysis(
     if not record:
         raise HTTPException(status_code=404, detail="Analysis record not found or unauthorized")
 
-    try:
-        if record.storage_path and os.path.exists(record.storage_path):
-            os.remove(record.storage_path)
-        if record.annotated_storage_path and os.path.exists(record.annotated_storage_path):
-            os.remove(record.annotated_storage_path)
-    except Exception as e:
-        print(f"File cleanup note: {e}")
-
+    paths = (record.storage_path, record.annotated_storage_path)
     db.delete(record)
     db.commit()
+    for stored, folder in zip(paths, ("raw", "annotated")):
+        if stored and Path(stored).parent == Path("uploads") / folder:
+            try:
+                (settings.UPLOAD_DIR / folder / Path(stored).name).unlink(missing_ok=True)
+            except OSError as exc:
+                print(f"File cleanup note: {exc}")
     return {"message": "Analysis deleted successfully"}
 
 # Sample data management endpoints

@@ -819,7 +819,7 @@ def main():
             "total_ram_gb": round(psutil.virtual_memory().total / (1024 ** 3), 2),
         },
         "dataset": {
-            "name": "Croppie Coffee Uganda (YOLO -> FRCNN 80:20 split, seed=42)",
+            "name": "Croppie Coffee Uganda (FRCNN 80:20 split, seed=42)",
             "train_images": len(train_ds),
             "val_images": len(val_ds),
             "classes": 5,

@@ -3,16 +3,16 @@
 **Audit Date:** 2026-12-02  
 **Evaluated Hardware:** NVIDIA GeForce RTX 4060 Laptop GPU (8 GB VRAM), 16-core CPU, 15.82 GB System RAM  
 **Primary Model Audited:** Faster R-CNN (`ResNet50-FPN`) — `ml/weights/frcnn_best.pth` (Epoch 4)  
-**Fallback Models Present:** YOLOv8 (`ml/weights/best.pt`), OpenCV HSV Heuristic (`_detect_cherries_heuristic`)
+**Fallback:** OpenCV HSV colour heuristic
 
 ---
 
 ## 1. Project Architecture & Model Details
 
 ### 1.1 Detection & Ripeness Classification Pipeline
-Coffee Estate AI uses a **unified single-stage object detection + classification** architecture (there is no separate downstream ripeness classifier). Both Faster R-CNN and YOLOv8 jointly localize individual coffee cherries and classify each detection into one of 5 maturity/visibility classes:
+Faster R-CNN uses a two-stage detector to locate coffee cherries and classify each detection into one of five maturity or visibility classes.
 
-| Class ID (YOLO / FRCNN) | Class Name | Ripeness Category | Visual Color |
+| Class ID (Dataset / FRCNN) | Class Name | Ripeness Category | Visual Color |
 |---|---|---|---|
 | `0` / `1` | `dark_brown_cherry` | Overripe / Dried | Dark Brown (`#78350F`) |
 | `1` / `2` | `green_cherry` | Unripe | Green (`#10B981`) |
@@ -29,19 +29,16 @@ Coffee Estate AI uses a **unified single-stage object detection + classification
   - **Branch Mode (`mode="branch"`):** Single-pass inference, `confidence_threshold=0.25`. Guard rejects images with `total_detected < 8`, `evaluable_cherries == 0`, or `mean_confidence < 0.55`.
   - **Whole-Plant Mode (`mode="whole_plant"`):** Downscales max dimension to `2560px`, slices into overlapping `640×640` tiles (`stride=512`, `128px` overlap), runs inference at `confidence_threshold * 0.8` (`0.16` default), and merges via class-aware NMS (`iou_threshold=0.45`).
 
-### 1.3 Configuration Discrepancy Found
-In `backend/app/services/vision_service.py`, `self.model_version` (`"YOLOv8-Croppie-Finetuned-v1.1"`) and `get_model_status_info()["dataset_info"]` (`5836 train / 2497 val`) still report legacy YOLOv8 strings even when Faster R-CNN (`6666 train / 1667 val`) is the active model.
-
 ---
 
 ## 2. Dataset Details & Test-Set Size
 
 - **Dataset:** Croppie Coffee Dataset (Uganda, Alliance Bioversity & CIAT / Producers Direct).
-- **Total Annotated Images:** 8,333 images with YOLO normalized `[cx, cy, w, h]` labels converted to Faster R-CNN `[x1, y1, x2, y2]` pixel coordinates (`ml/dataset_frcnn.py`).
+- **Total Annotated Images:** 8,333 images with normalized `[cx, cy, w, h]` labels converted to Faster R-CNN `[x1, y1, x2, y2]` pixel coordinates (`ml/dataset_frcnn.py`).
 - **Train / Validation Split:** Deterministic 80:20 split (`seed=42`):
   - **Training Set (excluded from audit):** 6,666 images
   - **Held-out Validation Set (used for audit):** **1,667 images** containing **29,757 ground-truth cherries**.
-- **Missing External Test Data Notice:** No ground-truth annotated Coorg (Kodagu) local estate test set exists in the repository (`datasets/`). To perform valid local Coorg validation, bounding-box annotations (`.txt` YOLO or COCO JSON) on Coorg harvest imagery are required.
+- **Missing External Test Data Notice:** No ground-truth annotated Coorg (Kodagu) local estate test set exists in the repository (`datasets/`). To perform valid local Coorg validation, bounding-box annotations (`.txt` or COCO JSON) on Coorg harvest imagery are required.
 
 ---
 

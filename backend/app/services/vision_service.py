@@ -21,90 +21,27 @@ CLASS_COLORS = {
     4: {"name": "yellow_cherry", "bgr": (20, 180, 240), "hex": "#F59E0B"}        # Yellow (Semi-Ripe / Turning)
 }
 
+FRCNN_BRANCH_IOU = 0.50
+
+
 class VisionService:
     def __init__(self):
-        self.model = None
-        self.model_status = "Model not trained"
-        self.model_version = "YOLOv8-Croppie-Public-v1.0"
-        self.active_weights_path = None
-
-        # Faster R-CNN state (loaded alongside / instead of YOLO when available)
-        self._frcnn_model = None
         self._frcnn_device = None
-        self._frcnn_conf_thresh = settings.CONFIDENCE_THRESHOLD
-        self._frcnn_active = False
-
-        self._load_model()
         self._load_frcnn_model()
-
-    def _load_model(self):
-        """
-        Loads custom fine-tuned YOLO weights if available;
-        checks candidate paths across runs and fallback directories.
-        """
-        candidate_paths = [
-            Path(settings.DEFAULT_MODEL_PATH),
-            Path(settings.BASE_DIR) / "ml" / "weights" / "best.pt",
-            Path(settings.BASE_DIR) / "runs" / "detect" / "runs" / "coffee_yolo" / "weights" / "best.pt",
-            Path(settings.BASE_DIR) / "runs" / "detect" / "coffee_yolo" / "weights" / "best.pt",
-            Path(settings.BASE_DIR) / "runs" / "coffee_yolo" / "weights" / "best.pt",
-            Path(settings.BASE_DIR) / "runs" / "detect" / "runs" / "detect" / "train" / "weights" / "best.pt",
-        ]
-
-        target_path = None
-        for cand in candidate_paths:
-            if cand.exists() and cand.is_file():
-                target_path = str(cand)
-                break
-
-        # If not found yet, search recursively under runs for any best.pt
-        if not target_path:
-            found = list((Path(settings.BASE_DIR) / "runs").glob("**/weights/best.pt"))
-            if found:
-                target_path = str(found[0])
-
-        try:
-            from ultralytics import YOLO
-            if target_path:
-                self.model = YOLO(target_path)
-                self.active_weights_path = target_path
-                # Verify that it has the 5 coffee cherry classes
-                if hasattr(self.model, "names") and len(self.model.names) == 5:
-                    self.model_status = "Trained on Croppie Coffee dataset (Uganda Public v1.0 - Awaiting Coorg Local Validation)"
-                    self.model_version = "YOLOv8-Croppie-Finetuned-v1.1"
-                    print(f"[VisionService] Loaded trained coffee cherry YOLO model ({len(self.model.names)} classes) from: {target_path}")
-                else:
-                    self.model_status = "Generic YOLO weights (Heuristic fallback active)"
-                    print(f"[VisionService] Warning: Loaded model at {target_path} has {len(getattr(self.model, 'names', []))} classes; expected 5.")
-            else:
-                self.model = YOLO(settings.PRETRAINED_FALLBACK)
-                self.active_weights_path = settings.PRETRAINED_FALLBACK
-                self.model_status = "Preliminary model (Pretrained base / CV Heuristic fallback)"
-                print(f"[VisionService] Loaded base model: {settings.PRETRAINED_FALLBACK}")
-        except Exception as e:
-            print(f"[VisionService] Ultralytics initialization note: {e}")
-            self.model = None
 
     def reload_model(self) -> Dict[str, Any]:
         """Dynamically re-scans disk for newest trained weights and reloads model into memory."""
-        self._load_model()
         self._load_frcnn_model()
         return self.get_model_status_info()
 
-    # ──────────────────────────────────────────────────────────────────────
-    # Faster R-CNN loader (additive — does not replace YOLO)
-    # ──────────────────────────────────────────────────────────────────────
-
     def _load_frcnn_model(self):
-        """
-        Scan for a trained Faster R-CNN checkpoint (frcnn_best.pth or frcnn_last.pth).
-        If found, load it into self._frcnn_model so inference can use it.
-        Does NOT raise on failure — falls back to YOLO / heuristic.
-        """
-        candidate_paths = [
-            Path(settings.BASE_DIR) / "ml" / "weights" / "frcnn_best.pth",
-            Path(settings.BASE_DIR) / "ml" / "weights" / "frcnn_last.pth",
-        ]
+        """Load the preferred checkpoint, or use the colour heuristic on failure."""
+        self._frcnn_active = False
+        self._frcnn_model = None
+        self.active_weights_path = None
+        self.model_version = "OpenCV-HSV-v1"
+        self.model_status = "Colour heuristic (no trained detector)"
+        candidate_paths = [Path(settings.DEFAULT_MODEL_PATH), settings.MODEL_WEIGHTS_DIR / "frcnn_last.pth"]
         target_path = None
         for c in candidate_paths:
             if c.exists() and c.is_file():
@@ -132,8 +69,9 @@ class VisionService:
             frcnn.eval()
 
             self._frcnn_model = frcnn
+            self.active_weights_path = str(target_path)
             self._frcnn_active = True
-            self.model_version = "Faster-RCNN-ResNet50-FPN-Croppie-v2.0"
+            self.model_version = "Faster-RCNN-ResNet50-FPN-Croppie-v2.1"
             self.model_status = "Faster R-CNN (ResNet50-FPN) — Trained on Croppie Coffee dataset (80:20 split)"
             epoch = ckpt.get("epoch", "?")
             map50 = ckpt.get("map50", "N/A")
@@ -145,33 +83,13 @@ class VisionService:
 
     def get_model_status_info(self) -> Dict[str, Any]:
         """Returns the current scientific & validation status of the AI model."""
-        has_trained_weights = (
-            self.model is not None 
-            and hasattr(self.model, "names") 
-            and len(self.model.names) == 5 
-            and "red_cherry" in str(self.model.names)
-        )
-
-        frcnn_weights_path = None
-        for c in [
-            Path(settings.BASE_DIR) / "ml" / "weights" / "frcnn_best.pth",
-            Path(settings.BASE_DIR) / "ml" / "weights" / "frcnn_last.pth",
-        ]:
-            if c.exists():
-                frcnn_weights_path = str(c)
-                break
-
-        # Preferred model for status display
+        frcnn_weights_path = self.active_weights_path
         if self._frcnn_active:
             status_label = "Faster R-CNN (ResNet50-FPN) — Trained on Croppie Coffee dataset"
             status_color = "emerald"
             active_arch  = "Faster R-CNN (ResNet50-FPN)"
-        elif has_trained_weights:
-            status_label = "YOLOv8 — Trained on Croppie Coffee dataset (Awaiting Coorg local validation)"
-            status_color = "emerald"
-            active_arch  = "YOLOv8"
         else:
-            status_label = "Preliminary model (Baseline / Ready to train)"
+            status_label = "OpenCV colour heuristic (no trained detector)"
             status_color = "amber"
             active_arch  = "CV Heuristic"
 
@@ -185,14 +103,13 @@ class VisionService:
             pass
 
         return {
-            "model_name": "Coffee Cherry Detector (Faster R-CNN / YOLOv8)",
+            "model_name": "Coffee Cherry Detector",
             "model_version": self.model_version,
             "active_architecture": active_arch,
             "frcnn_active": self._frcnn_active,
             "frcnn_weights_path": frcnn_weights_path,
-            "yolo_weights_path": self.active_weights_path or settings.DEFAULT_MODEL_PATH,
-            "weights_path": frcnn_weights_path or self.active_weights_path or settings.DEFAULT_MODEL_PATH,
-            "weights_exist": self._frcnn_active or has_trained_weights,
+            "weights_path": frcnn_weights_path or settings.DEFAULT_MODEL_PATH,
+            "weights_exist": self._frcnn_active,
             "device": device_name,
             "cuda_available": cuda_avail,
             "status_label": status_label,
@@ -200,14 +117,15 @@ class VisionService:
             "class_mappings": settings.CLASS_NAMES,
             "dataset_info": {
                 "source": "Croppie Coffee Uganda (Alliance Bioversity & CIAT / Producers Direct)",
-                "train_images": 6666 if self._frcnn_active else 5836,
-                "val_images": 1667 if self._frcnn_active else 2497,
+                "train_images": 6666,
+                "val_images": 1667,
                 "classes": 5,
-                "split_ratio": "80:20 (Faster R-CNN)" if self._frcnn_active else "70:30 (YOLOv8)",
+                "split_ratio": "80:20 (Faster R-CNN)",
             },
             "detection_parameters": {
                 "confidence_threshold": settings.CONFIDENCE_THRESHOLD,
                 "nms_iou_threshold": settings.IOU_THRESHOLD,
+                "frcnn_branch_cross_class_iou": FRCNN_BRANCH_IOU,
                 "max_detections": settings.MAX_DETECTIONS,
                 "input_resolution": 640,
             },
@@ -235,8 +153,7 @@ class VisionService:
 
         Inference priority:
           1. Faster R-CNN (frcnn_best.pth) — if loaded
-          2. YOLOv8 custom (best.pt with 5 cherry classes) — if loaded
-          3. CV-Heuristic fallback
+          2. OpenCV colour heuristic otherwise
         """
         if not image_path.exists():
             raise FileNotFoundError(f"Image not found at {image_path}")
@@ -248,6 +165,10 @@ class VisionService:
         # Digital slide / dark screen guard
         gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
         mean_brightness = np.mean(gray)
+        # A flat background with a few coloured dots can fool the HSV fallback.
+        histogram = cv2.calcHist([gray], [0], None, [256], [0, 256])
+        if histogram.max() >= 0.90 * gray.size or gray.std() < 2:
+            raise ValueError("Insufficient visual detail: image is nearly uniform. Please retake the photo.")
         if mean_brightness < 45:
             raise ValueError(
                 "Invalid image: This appears to be a digital presentation slide or dark screenshot, "
@@ -271,54 +192,12 @@ class VisionService:
         detections = []
         counts = {0: 0, 1: 0, 2: 0, 3: 0, 4: 0}
 
-        # ── 1. Try Faster R-CNN first ─────────────────────────────────────
-        has_custom_yolo = False
         if self._frcnn_active and self._frcnn_model is not None:
             detections, counts = self._run_frcnn_inference(
                 img_bgr, width, height, confidence_threshold
             )
         else:
-            # ── 2. YOLOv8 custom weights ──────────────────────────────────
-            if self.model is not None:
-                try:
-                    if hasattr(self.model, "names") and len(self.model.names) == 5 and "red_cherry" in str(self.model.names):
-                        has_custom_yolo = True
-                except Exception:
-                    pass
-
-            if has_custom_yolo:
-                results = self.model.predict(
-                    source=str(image_path),
-                    conf=confidence_threshold,
-                    iou=settings.IOU_THRESHOLD,
-                    max_det=settings.MAX_DETECTIONS,
-                    verbose=False
-                )
-                for r in results:
-                    boxes = r.boxes
-                    for box in boxes:
-                        cls_id = int(box.cls[0].item())
-                        conf = float(box.conf[0].item())
-                        xyxy = box.xyxy[0].tolist()  # [x1, y1, x2, y2]
-                        
-                        x1, y1, x2, y2 = xyxy
-                        w_box = (x2 - x1) / width
-                        h_box = (y2 - y1) / height
-                        xc = (x1 + x2) / (2.0 * width)
-                        yc = (y1 + y2) / (2.0 * height)
-
-                        if cls_id in counts:
-                            counts[cls_id] += 1
-                            detections.append({
-                                "class_id": cls_id,
-                                "class_name": settings.CLASS_NAMES[cls_id],
-                                "confidence": round(conf, 4),
-                                "bbox": [round(xc, 5), round(yc, 5), round(w_box, 5), round(h_box, 5)],
-                                "pixel_coords": [int(x1), int(y1), int(x2), int(y2)]
-                            })
-            else:
-                # ── 3. CV-Heuristic fallback ──────────────────────────────
-                detections, counts = self._detect_cherries_heuristic(img_bgr, confidence_threshold)
+            detections, counts = self._detect_cherries_heuristic(img_bgr, confidence_threshold)
 
         # ==========================================
         # STRICT IMAGE CONTENT VALIDATION GUARD
@@ -401,7 +280,8 @@ class VisionService:
 
             out_filename = f"{image_path.stem}_annotated.jpg"
             annotated_full_path = settings.UPLOAD_DIR / "annotated" / out_filename
-            cv2.imwrite(str(annotated_full_path), annotated_img)
+            if not cv2.imwrite(str(annotated_full_path), annotated_img):
+                raise OSError("Failed to save annotated image")
             annotated_path = f"uploads/annotated/{out_filename}"
 
         return {
@@ -455,7 +335,7 @@ class VisionService:
     ) -> Tuple[List[Dict[str, Any]], Dict[int, int]]:
         """
         Run Faster R-CNN inference on a single BGR image.
-        Returns (detections, counts) in the same format as the YOLO branch.
+        Returns (detections, counts) for branch analysis.
         FRCNN labels are 1-indexed (1=dark_brown … 5=yellow); we convert to 0-indexed.
         """
         detections: List[Dict[str, Any]] = []
@@ -474,7 +354,10 @@ class VisionService:
             scores_t = pred["scores"].cpu()
             labels_t = pred["labels"].cpu()
 
-            for i in range(len(scores_t)):
+            # The detector applies per-class NMS. Resolve conflicting maturity
+            # labels for the same fruit before accumulating branch counts.
+            from torchvision.ops import nms
+            for i in nms(boxes_t, scores_t, iou_threshold=FRCNN_BRANCH_IOU).tolist():
                 conf    = float(scores_t[i].item())
                 if conf < confidence_threshold:
                     continue
@@ -501,7 +384,7 @@ class VisionService:
                     "pixel_coords": [int(x1), int(y1), int(x2), int(y2)],
                 })
         except Exception as exc:
-            print(f"[VisionService] FRCNN inference error: {exc}")
+            raise RuntimeError("Faster R-CNN inference failed") from exc
 
         return detections, counts
 
@@ -513,7 +396,7 @@ class VisionService:
         variety: str = "Arabica (Selection 795)"
     ) -> Dict[str, Any]:
         """
-        Whole-Plant / Canopy Analysis using high-resolution tiled YOLO inference.
+        Whole-Plant / Canopy Analysis using high-resolution tiled inference.
         Divides high-resolution canopy photos into overlapping 640x640 patches,
         reconciles duplicate detections via Non-Maximum Suppression (NMS),
         estimates whole-bush ripeness distribution, and suppresses bounding boxes.
@@ -566,17 +449,8 @@ class VisionService:
                     else:
                         tiles.append((x, y, crop))
 
-        # Step 3: Batched YOLO Inference across Tiles
+        # Step 3: Batched Inference across Tiles
         all_boxes = []  # [x1, y1, x2, y2, conf, cls_id]
-        batch_size = 8
-
-        has_custom_yolo = (
-            self.model is not None 
-            and hasattr(self.model, "names") 
-            and len(self.model.names) == 5 
-            and "red_cherry" in str(self.model.names)
-        )
-
         if self._frcnn_active and self._frcnn_model is not None:
             # ── Faster R-CNN batched tiled inference (batch_size=4) ────────
             frcnn_batch_size = 4
@@ -608,38 +482,6 @@ class VisionService:
                         gy2 = max(0.0, min(float(proc_h), y2 + y_offset))
                         if (gx2 - gx1) > 2 and (gy2 - gy1) > 2:
                             all_boxes.append([gx1, gy1, gx2, gy2, conf, cls_id])
-        elif has_custom_yolo:
-            for i in range(0, len(tiles), batch_size):
-                batch_subset = tiles[i:i + batch_size]
-                batch_imgs = [t[2] for t in batch_subset]
-
-                results = self.model.predict(
-                    source=batch_imgs,
-                    conf=max(0.15, confidence_threshold * 0.8),
-                    iou=0.50,
-                    max_det=300,
-                    verbose=False
-                )
-
-                for (x_offset, y_offset, _), res in zip(batch_subset, results):
-                    if res.boxes is not None and len(res.boxes) > 0:
-                        for box in res.boxes:
-                            cls_id = int(box.cls[0].item())
-                            conf = float(box.conf[0].item())
-                            b_xyxy = box.xyxy[0].tolist()  # [x1, y1, x2, y2]
-
-                            gx1 = b_xyxy[0] + x_offset
-                            gy1 = b_xyxy[1] + y_offset
-                            gx2 = b_xyxy[2] + x_offset
-                            gy2 = b_xyxy[3] + y_offset
-
-                            gx1 = max(0.0, min(float(proc_w), gx1))
-                            gy1 = max(0.0, min(float(proc_h), gy1))
-                            gx2 = max(0.0, min(float(proc_w), gx2))
-                            gy2 = max(0.0, min(float(proc_h), gy2))
-
-                            if (gx2 - gx1) > 2 and (gy2 - gy1) > 2:
-                                all_boxes.append([gx1, gy1, gx2, gy2, conf, cls_id])
         else:
             for x_offset, y_offset, tile_img in tiles:
                 dets, _ = self._detect_cherries_heuristic(tile_img, confidence_threshold)
@@ -788,7 +630,7 @@ class VisionService:
             x2 = boxes_arr[:, 2]
             y2 = boxes_arr[:, 3]
             scores = boxes_arr[:, 4]
-            classes = boxes_arr[:, 5]
+
 
             areas = (x2 - x1) * (y2 - y1)
             order = scores.argsort()[::-1]
@@ -810,8 +652,7 @@ class VisionService:
                 inter = w * h
                 ovr = inter / (areas[i] + areas[order[1:]] - inter)
 
-                same_cls = (classes[order[1:]] == classes[i])
-                suppress = np.where(same_cls & (ovr > iou_threshold))[0]
+                suppress = np.where(ovr > iou_threshold)[0]
                 order = np.delete(order, np.concatenate(([0], suppress + 1)))
 
             return [boxes[k] for k in keep]

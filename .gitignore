@@ -58,7 +58,7 @@ datasets/
 *.tar
 *.tar.gz
 
-# Ultralytics & Faster R-CNN Training Runs & Evaluation Artifacts
+# Faster R-CNN Training Runs & Evaluation Artifacts
 runs/
 ml/runs/
 ml/logs/
@@ -66,16 +66,7 @@ ml/logs/
 # Model Weights (>100MB GitHub reject limit)
 *.pth
 weights/
-yolo26n.pt
-yolo26s.pt
-
-# Redundant Base YOLO Weights (Trained checkpoint is at ml/weights/best.pt)
-yolov8s.pt
-yolov8n.pt
-backend/yolov8s.pt
-
-# Explicitly Preserve Trained Custom Weights
-!ml/weights/best.pt
+*.pt
 
 # Runtime Uploads (Preserve directory structure via .gitkeep)
 uploads/raw/*

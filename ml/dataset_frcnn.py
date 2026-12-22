@@ -1,7 +1,7 @@
 """
-Faster R-CNN Dataset — Croppie Coffee (YOLO-format → Faster R-CNN format)
+Faster R-CNN Dataset — Croppie Coffee (Normalized → Faster R-CNN format)
 ===========================================================================
-Reads YOLO-format annotations (class cx cy w h, all normalized) from the
+Reads Normalized annotations (class cx cy w h, all normalized) from the
 extracted dataset and converts them to Faster R-CNN targets:
   boxes  : FloatTensor[N, 4]  — absolute pixel coords [x1, y1, x2, y2]
   labels : Int64Tensor[N]     — 1-indexed class ids  (0 = background)
@@ -22,7 +22,7 @@ import torchvision.transforms.functional as F
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-# Class mapping (0-indexed YOLO → 1-indexed Faster R-CNN; 0 reserved for bg)
+# Class mapping (0-indexed dataset → 1-indexed Faster R-CNN; 0 reserved for bg)
 # ──────────────────────────────────────────────────────────────────────────────
 CLASS_NAMES = {
     0: "dark_brown_cherry",
@@ -33,16 +33,16 @@ CLASS_NAMES = {
 }
 NUM_CLASSES = len(CLASS_NAMES) + 1  # 6 (5 classes + background)
 
-LABEL_MAP_FRCNN = {yolo_id: yolo_id + 1 for yolo_id in CLASS_NAMES}  # 0→1 … 4→5
+LABEL_MAP_FRCNN = {class_id: class_id + 1 for class_id in CLASS_NAMES}  # 0→1 … 4→5
 
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Helpers
 # ──────────────────────────────────────────────────────────────────────────────
 
-def _yolo_to_xyxy(cx: float, cy: float, w: float, h: float,
+def _normalized_to_xyxy(cx: float, cy: float, w: float, h: float,
                   img_w: int, img_h: int) -> List[float]:
-    """Convert YOLO normalised [cx, cy, w, h] → absolute pixel [x1, y1, x2, y2]."""
+    """Convert normalised [cx, cy, w, h] → absolute pixel [x1, y1, x2, y2]."""
     x1 = (cx - w / 2) * img_w
     y1 = (cy - h / 2) * img_h
     x2 = (cx + w / 2) * img_w
@@ -56,7 +56,7 @@ def _yolo_to_xyxy(cx: float, cy: float, w: float, h: float,
 def _parse_label_file(label_path: Path, img_w: int, img_h: int
                       ) -> Tuple[List[List[float]], List[int]]:
     """
-    Parse a YOLO label file and return (boxes_xyxy, frcnn_labels).
+    Parse a dataset label file and return (boxes_xyxy, frcnn_labels).
     Skips degenerate boxes (w=0 or h=0 after conversion).
     """
     boxes, labels = [], []
@@ -70,7 +70,7 @@ def _parse_label_file(label_path: Path, img_w: int, img_h: int
                 continue
             cls_id = int(parts[0])
             cx, cy, bw, bh = float(parts[1]), float(parts[2]), float(parts[3]), float(parts[4])
-            box = _yolo_to_xyxy(cx, cy, bw, bh, img_w, img_h)
+            box = _normalized_to_xyxy(cx, cy, bw, bh, img_w, img_h)
             # Skip degenerate boxes
             if (box[2] - box[0]) < 1.0 or (box[3] - box[1]) < 1.0:
                 continue
@@ -88,7 +88,7 @@ class CoffeeCherryFRCNNDataset(Dataset):
     Parameters
     ----------
     image_paths : list of Path  — absolute paths to .jpg / .png images
-    label_paths : list of Path  — corresponding YOLO .txt label files
+    label_paths : list of Path  — corresponding dataset .txt label files
     transforms  : optional callable applied to (image, target) pair;
                   defaults to ToTensor() if None
     augment     : bool — apply training-time augmentations

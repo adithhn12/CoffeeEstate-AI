@@ -11,6 +11,7 @@ from app.database import Base, engine, SessionLocal
 from app.models.analysis import ImageAnalysis
 from app.services.vision_service import vision_service
 
+backend_root = Path(__file__).resolve().parents[2]
 client = TestClient(app)
 
 def test_health_check_endpoint():
@@ -24,24 +25,13 @@ def test_health_check_endpoint():
     assert "device" in data
 
 def test_model_status_loads_trained_weights():
-    """Verifies that vision service loads the fine-tuned 5-class YOLO checkpoint."""
+    """Verifies that vision service loads the Faster R-CNN checkpoint."""
     info = vision_service.get_model_status_info()
     assert info["weights_exist"] is True
     assert len(info["class_mappings"]) == 5
-    assert "best.pt" in info["weights_path"]
+    assert "frcnn_best.pth" in info["weights_path"]
     assert info["detection_parameters"]["max_detections"] == 500
     assert info["detection_parameters"]["nms_iou_threshold"] == 0.55
-
-def test_dataset_yaml_and_class_definitions():
-    """Verifies that coffee_cherry.yaml exists, has 5 classes, and correct paths."""
-    yaml_file = Path("coffee_cherry.yaml")
-    assert yaml_file.exists(), "coffee_cherry.yaml missing from project root"
-    content = yaml_file.read_text(encoding="utf-8")
-    assert "dark_brown_cherry" in content
-    assert "green_cherry" in content
-    assert "low_visibility_unsure" in content
-    assert "red_cherry" in content
-    assert "yellow_cherry" in content
 
 def test_invalid_image_upload_handling():
     """Verifies that non-image or invalid uploads are rejected with 400 Bad Request."""
@@ -74,25 +64,44 @@ def test_maturity_interpretation_logic():
     assert "60.0% ripe red cherries among discernible fruit" in notes
     assert "Uncertainty Caution" in notes
 
-def test_analysis_history_and_deletion():
-    """Verifies that analysis history is retrievable and individual records can be safely deleted."""
-    res = client.get("/api/analysis/history")
-    assert res.status_code == 200
-    items = res.json()
-    assert isinstance(items, list)
-    assert len(items) > 0
+def test_guest_history_is_empty():
+    response = client.get("/api/analysis/history")
+    assert response.status_code == 200
+    assert response.json() == []
 
-    # Test deleting a sample record
-    sample_item = next((item for item in items if item.get("is_sample_data")), items[0])
-    target_id = sample_item["id"]
 
-    del_res = client.delete(f"/api/analysis/history/{target_id}")
-    assert del_res.status_code == 200
-    assert del_res.json()["message"] == "Analysis deleted successfully"
+def test_upload_validation_and_cleanup(monkeypatch):
+    from app.routes import analysis
+    from app.config import settings
+
+    before = set(settings.UPLOAD_DIR.rglob("*"))
+    monkeypatch.setattr(analysis, "MAX_FILE_SIZE", 10)
+    for payload, data, expected in [
+        (b"x" * 11, {}, 400),
+        (b"bad jpg", {}, 400),
+        (b"x", {"analysis_mode": "unknown"}, 422),
+        (b"x", {"confidence_threshold": "1.2"}, 422),
+    ]:
+        res = client.post("/api/analysis/upload", data=data,
+                          files={"files": ("invalid.jpg", payload, "image/jpeg")})
+        assert res.status_code == expected
+        assert set(settings.UPLOAD_DIR.rglob("*")) == before
+
+
+def test_class_agnostic_tile_fallback(monkeypatch):
+    import torchvision.ops
+
+    def unavailable(*args, **kwargs):
+        raise RuntimeError("native ops unavailable")
+
+    boxes = [[5, 5, 20, 20, .92, 3], [5, 5, 20, 20, .65, 4]]
+    monkeypatch.setattr(torchvision.ops, "nms", unavailable)
+    assert vision_service._reconcile_tile_duplicates(boxes, 50, 50) == boxes[:1]
+
 
 def test_whole_plant_mode_and_tile_duplicate_reconciliation():
     """Verifies that whole-plant mode processes tiled patches, reconciles duplicates, and suppresses bounding boxes."""
-    test_img = Path("datasets/croppie_coffee/extracted/val/images/1687438155343.jpg")
+    test_img = backend_root / "datasets/croppie_coffee/extracted/val/images/1687438155343.jpg"
     assert test_img.exists()
 
     with open(test_img, "rb") as f:
@@ -144,3 +153,29 @@ def test_whole_plant_insufficient_visual_detail_rejection():
     )
     assert res.status_code == 400
     assert "Insufficient visual detail" in res.json()["detail"]
+
+def test_branch_conflicting_labels_count_once(monkeypatch):
+    import numpy as np
+    import torch
+
+    def predict(_):
+        return [{"boxes": torch.tensor([[5., 5., 20., 20.], [6., 5., 21., 20.], [30., 30., 40., 40.]]),
+                 "scores": torch.tensor([.92, .74, .80]), "labels": torch.tensor([4, 5, 2])}]
+
+    monkeypatch.setattr(vision_service, "_frcnn_model", predict)
+    monkeypatch.setattr(vision_service, "_frcnn_device", "cpu")
+    detections, counts = vision_service._run_frcnn_inference(
+        np.zeros((50, 50, 3), dtype=np.uint8), 50, 50, .25)
+    assert len(detections) == 2
+    assert counts == {0: 0, 1: 1, 2: 0, 3: 1, 4: 0}
+
+def test_missing_checkpoint_uses_colour_fallback(tmp_path, monkeypatch):
+    from app.config import settings
+    from app.services.vision_service import VisionService
+
+    monkeypatch.setattr(settings, "DEFAULT_MODEL_PATH", str(tmp_path / "missing.pth"))
+    monkeypatch.setattr(settings, "MODEL_WEIGHTS_DIR", tmp_path)
+    info = VisionService().reload_model()
+    assert not info["weights_exist"]
+    assert info["model_version"] == "OpenCV-HSV-v1"
+    assert info["active_architecture"] == "CV Heuristic"

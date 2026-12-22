@@ -11,7 +11,7 @@ def verify_regression():
     baseline_item = baseline["individual_results"][0]
     
     test_image_path = "datasets/croppie_coffee/extracted/val/images/1687438155343.jpg"
-    url = "http://127.0.0.1:8000/api/analysis/upload"
+    url = "http://127.0.0.1:8001/api/analysis/upload"
     
     print(f"=== POST-REDESIGN PREDICTION REGRESSION TEST ===")
     print(f"Target URL: {url}")
@@ -20,7 +20,7 @@ def verify_regression():
     
     with open(test_image_path, "rb") as img_file:
         files = {"files": ("1687438155343.jpg", img_file, "image/jpeg")}
-        data = {"section_id": "1", "confidence_threshold": "0.25"}
+        data = {"confidence_threshold": "0.25"}
         response = requests.post(url, files=files, data=data)
         
     if response.status_code != 200:

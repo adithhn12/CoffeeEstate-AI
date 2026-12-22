@@ -20,7 +20,7 @@ CoffeeEstateAI/
 │   │   ├── schemas/                # Pydantic validation schemas
 │   │   │   └── analysis.py         # ImageAnalysis, BatchAnalysis & ModelStatus schemas
 │   │   ├── services/
-│   │   │   ├── vision_service.py   # Ultralytics YOLOv8 inference & maturity interpreter
+│   │   │   ├── vision_service.py   # Faster R-CNN inference & maturity interpreter
 │   │   │   └── sample_data.py      # Initial demonstration seed data
 │   │   └── routes/                 # REST API Endpoints
 │   │       ├── health.py           # Health & GPU status (/api/health)
@@ -39,12 +39,11 @@ CoffeeEstateAI/
 │   │   └── types/index.ts          # TypeScript Model Interfaces
 ├── ml/
 │   ├── weights/
-│   │   └── best.pt                 # Fine-tuned YOLOv8 coffee cherry weights (6.49 MB)
-│   ├── train_yolo.py               # YOLOv8 Training Script
-│   └── evaluate_model.py           # Model Validation & Evaluation Script
+│   │   └── frcnn_best.pth          # Coffee cherry detector weights
+│   ├── train_frcnn.py               # Faster R-CNN Training Script
+│   └── evaluate_frcnn.py           # Model Validation & Evaluation Script
 ├── scripts/
 │   └── verify_regression.py        # Prediction regression verification against baseline
-├── coffee_cherry.yaml              # 5-class YOLO dataset descriptor
 ├── baseline_regression_sample.json # Canonical baseline prediction sample
 └── README.md                       # Documentation
 ```
@@ -54,7 +53,7 @@ CoffeeEstateAI/
 ## 2. Core Functional Modules
 
 ### A. Coffee Cherry Ripeness Analysis
-* **Modular YOLOv8 Vision Pipeline**: Detects coffee cherries from branch photographs with color-coded bounding boxes.
+* **Modular Faster R-CNN Vision Pipeline**: Detects coffee cherries from branch photographs with color-coded bounding boxes.
 * **5 Biological Cherry Classes**:
   * `0`: Dark Brown Cherry (Overripe / dried fruit)
   * `1`: Green Cherry (Unripe fruit)
@@ -84,10 +83,10 @@ cd backend
 pip install -r requirements.txt
 
 # Start the FastAPI backend server:
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
 ```
-* Interactive Swagger API documentation: `http://127.0.0.1:8000/docs`
-* Health check: `http://127.0.0.1:8000/api/health`
+* Interactive Swagger API documentation: `http://127.0.0.1:8001/docs`
+* Health check: `http://127.0.0.1:8001/api/health`
 
 ### Step 2: Frontend Setup (React + Vite)
 
@@ -107,17 +106,22 @@ npm run dev
 
 ## 4. Verification & Testing
 
-### Backend Unit Tests
-Run the automated test suite covering health check, weights loading, 5-class parity, invalid image handling, maturity calculations, and history deletion:
+### Backend tests
+From the repository root, install the development dependencies and run both smoke and integration tests. The runner uses a temporary SQLite database and upload directory. The complete integration suite requires the Croppie extraction under `datasets/croppie_coffee/extracted` and the trained checkpoints in `ml/weights`. These assets are not included in Git.
+
 ```bash
+python -m pip install -r backend/requirements-dev.txt
 python backend/tests/run_tests.py
 ```
 
-### AI Prediction Regression Test
-Verify that model predictions, detection counts, bounding boxes, and confidence scores match the canonical baseline with zero drift:
+### Branch detection comparison
+Faster R-CNN takes priority when its checkpoint loads. The v2.1 branch pipeline applies cross-class suppression at IoU 0.50 after model prediction. Reproduce the [filter comparison](evaluation/BRANCH_FILTERS.md) with the same dataset and `ml/weights/frcnn_best.pth`.
+
 ```bash
-python scripts/verify_regression.py
+python evaluation/compare_filters.py
 ```
+
+Run `python scripts/verify_regression.py` against the local API on port 8001 to compare the sample with the Faster R-CNN v2.1 baseline.
 
 ### Frontend Type Check & Build
 Validate TypeScript definitions and compile the production build:

@@ -45,6 +45,17 @@ class TestMultiImageSectionAggregation(unittest.TestCase):
         img0 = self.val_imgs[0].read_bytes()
         img1 = self.val_imgs[1].read_bytes()
 
+        from app.config import settings
+        before = set(settings.UPLOAD_DIR.rglob("*"))
+        failed = self.client.post(
+            "/api/analysis/upload", headers=hdr, data={"section_id": sec_a["id"]},
+            files=[("files", ("valid.jpg", img0, "image/jpeg")),
+                   ("files", ("corrupt.jpg", b"invalid", "image/jpeg"))],
+        )
+        self.assertEqual(failed.status_code, 400)
+        self.assertEqual(set(settings.UPLOAD_DIR.rglob("*")), before)
+        self.assertEqual(self.client.get("/api/analysis/history", headers=hdr).json(), [])
+
         up1 = self.client.post(
             "/api/analysis/upload",
             headers=hdr,
@@ -90,8 +101,11 @@ class TestMultiImageSectionAggregation(unittest.TestCase):
         # 3. Delete one individual analysis and verify average & total cherries recalculate
         total_before = det_a["section"]["latest_analysis"]["total_cherries"]
         id_to_delete = det_a["history"][1]["id"]
+        files_before = set(settings.UPLOAD_DIR.rglob("*"))
         del_res = self.client.delete(f"/api/analysis/history/{id_to_delete}", headers=hdr)
         self.assertEqual(del_res.status_code, 200)
+        removed = files_before - set(settings.UPLOAD_DIR.rglob("*"))
+        self.assertEqual(sorted(path.parent.name for path in removed), ["annotated", "raw"])
 
         det_a_after = self.client.get(f"/api/estates/sections/{sec_a['id']}", headers=hdr).json()
         self.assertEqual(len(det_a_after["history"]), 2)

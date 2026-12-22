@@ -1,11 +1,17 @@
 """
 Automated Test Runner for Coffee Estate AI Backend
-Runs with Python standard library unittest.
+Run smoke and integration tests under the isolated pytest configuration.
 """
 
 import sys
 import unittest
 from pathlib import Path
+
+if __name__ == "__main__":
+    import pytest
+
+    tests = Path(__file__).resolve().parent
+    sys.exit(pytest.main([str(tests), "-o", "python_files=test_*.py run_tests.py", "-q", *sys.argv[1:]]))
 
 # Add backend directory to path
 backend_dir = Path(__file__).resolve().parent.parent
@@ -39,24 +45,13 @@ class TestCoffeeEstateBackend(unittest.TestCase):
         "Trained model weights are not included in this checkout",
     )
     def test_02_model_status_loads_trained_weights(self):
-        """Verifies that vision service loads the fine-tuned 5-class YOLO checkpoint."""
+        """Verifies that vision service loads the Faster R-CNN checkpoint."""
         info = vision_service.get_model_status_info()
         self.assertTrue(info["weights_exist"], "Trained weights not detected by vision_service")
         self.assertEqual(len(info["class_mappings"]), 5)
-        self.assertIn("best.pt", info["weights_path"])
+        self.assertIn("frcnn_best.pth", info["weights_path"])
         self.assertEqual(info["detection_parameters"]["max_detections"], 500)
         self.assertEqual(info["detection_parameters"]["nms_iou_threshold"], 0.55)
-
-    def test_03_dataset_yaml_and_class_definitions(self):
-        """Verifies that coffee_cherry.yaml exists, has 5 classes, and correct paths."""
-        yaml_file = Path("coffee_cherry.yaml")
-        self.assertTrue(yaml_file.exists(), "coffee_cherry.yaml missing from project root")
-        content = yaml_file.read_text(encoding="utf-8")
-        self.assertIn("dark_brown_cherry", content)
-        self.assertIn("green_cherry", content)
-        self.assertIn("low_visibility_unsure", content)
-        self.assertIn("red_cherry", content)
-        self.assertIn("yellow_cherry", content)
 
     def test_04_invalid_image_upload_handling(self):
         """Verifies that non-image or invalid uploads are rejected with 400 Bad Request."""
@@ -141,8 +136,8 @@ class TestCoffeeEstateBackend(unittest.TestCase):
         self.assertEqual(del_res.status_code, 200)
         self.assertEqual(del_res.json()["message"], "Analysis deleted successfully")
 
-    def test_07_whole_plant_mode_and_tile_duplicate_reconciliation(self):
-        """Verifies that whole-plant mode processes tiled patches, reconciles duplicates, and suppresses bounding boxes."""
+    def test_07_reject_flat_illustration(self):
+        """A flat drawing of dots must not produce a harvest recommendation."""
         import cv2
         import numpy as np
 
@@ -161,20 +156,8 @@ class TestCoffeeEstateBackend(unittest.TestCase):
             files={"files": ("canopy_test.jpg", encoded.tobytes(), "image/jpeg")}
         )
 
-        self.assertEqual(res.status_code, 200)
-        data = res.json()
-        self.assertEqual(data["analysis_mode"], "whole_plant")
-        self.assertIn("plant_ripeness_score", data)
-        self.assertGreaterEqual(data["plant_ripeness_score"], 0)
-        self.assertLessEqual(data["plant_ripeness_score"], 100)
-
-        # Whole plant mode must suppress bounding boxes and not produce annotated box overlay
-        item = data["individual_results"][0]
-        self.assertIsNone(item["annotated_storage_path"], "Whole plant mode must NOT produce an annotated bounding box image")
-        self.assertEqual(len(item["detections"]), 0, "Whole plant mode must NOT return individual bounding box clutter")
-        self.assertGreaterEqual(item["total_cherries"], 10)
-        self.assertGreaterEqual(item["tiles_processed"], 1)
-        self.assertIsNotNone(item["quality_assessment"])
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("Insufficient visual detail", res.json()["detail"])
 
     def test_08_reconcile_tile_duplicates_direct(self):
         """Verifies that duplicate bounding boxes across overlapping tiles are reconciled via NMS."""
@@ -208,9 +191,3 @@ class TestCoffeeEstateBackend(unittest.TestCase):
         )
         self.assertEqual(res.status_code, 400)
         self.assertIn("Insufficient visual detail", res.json()["detail"])
-
-if __name__ == "__main__":
-    suite = unittest.TestLoader().loadTestsFromTestCase(TestCoffeeEstateBackend)
-    runner = unittest.TextTestRunner(stream=sys.stdout, verbosity=2)
-    result = runner.run(suite)
-    sys.exit(not result.wasSuccessful())

@@ -18,8 +18,7 @@ class Settings:
     DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR}/coffee_estate.db")
     
     # Model configuration
-    DEFAULT_MODEL_PATH: str = str(MODEL_WEIGHTS_DIR / "best.pt")
-    PRETRAINED_FALLBACK: str = "yolov8s.pt"
+    DEFAULT_MODEL_PATH: str = str(MODEL_WEIGHTS_DIR / "frcnn_best.pth")
     CONFIDENCE_THRESHOLD: float = float(os.getenv("CONFIDENCE_THRESHOLD", "0.25"))
     IOU_THRESHOLD: float = float(os.getenv("IOU_THRESHOLD", "0.55"))  # 0.55 tuned for tightly packed coffee clusters
     MAX_DETECTIONS: int = int(os.getenv("MAX_DETECTIONS", "500"))      # 500 accommodates dense branch clusters

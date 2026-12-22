@@ -1,1404 +1,1479 @@
 {
-  "section_id": 1,
-  "section_name": "Valley Block A (Arabica Selection 795)",
+  "section_id": null,
+  "section_name": "General Preview",
+  "analysis_mode": "branch",
   "total_images_analyzed": 1,
-  "aggregated_total_cherries": 79,
-  "avg_red_pct": 83.5,
-  "avg_yellow_pct": 6.3,
-  "avg_green_pct": 8.9,
-  "avg_dark_brown_pct": 1.3,
+  "aggregated_total_cherries": 83,
+  "avg_red_pct": 86.7,
+  "avg_yellow_pct": 7.2,
+  "avg_green_pct": 6.0,
+  "avg_dark_brown_pct": 0.0,
   "avg_low_visibility_pct": 0.0,
   "overall_maturity_stage": "Optimal Harvest Window",
-  "maturity_recommendation": "83.5% ripe red cherries among discernible fruit. Peak maturity for washed Arabica (Plantation Grade A). High mucilage sugar Brix accumulation.",
+  "maturity_recommendation": "86.7% ripe red cherries among discernible fruit. Peak maturity for washed Arabica (Plantation Grade A). High mucilage sugar Brix accumulation.",
   "individual_results": [
     {
-      "id": 33,
-      "section_id": 1,
+      "id": 0,
+      "user_id": null,
+      "section_id": null,
       "original_filename": "1687438155343.jpg",
-      "storage_path": "uploads/raw/20261023_212557_0a258a1c1c.jpg",
-      "annotated_storage_path": "uploads/annotated/20261023_212557_0a258a1c1c_annotated.jpg",
-      "uploaded_at": "2026-10-23T15:55:57.746659",
-      "analyzed_at": "2026-10-23T15:55:57.746659",
-      "model_version": "YOLOv8-Croppie-Finetuned-v1.1",
-      "model_status_at_inference": "Trained on Croppie Coffee dataset (Uganda Public v1.0 - Awaiting Coorg Local Validation)",
-      "inference_time_ms": 63.73,
+      "storage_path": "uploads/raw/20261223_000434_590932a4bb.jpg",
+      "annotated_storage_path": "uploads/annotated/20261223_000434_590932a4bb_annotated.jpg",
+      "uploaded_at": "2026-12-22T18:34:35.591963",
+      "analyzed_at": "2026-12-22T18:34:35.591963",
+      "analysis_mode": "branch",
+      "model_version": "Faster-RCNN-ResNet50-FPN-Croppie-v2.1",
+      "model_status_at_inference": "Faster R-CNN (ResNet50-FPN) — Trained on Croppie Coffee dataset (80:20 split)",
+      "inference_time_ms": 850.58,
       "confidence_threshold": 0.25,
-      "total_cherries": 79,
-      "dark_brown_count": 1,
-      "green_count": 7,
+      "total_cherries": 83,
+      "dark_brown_count": 0,
+      "green_count": 5,
       "low_visibility_count": 0,
-      "red_count": 66,
-      "yellow_count": 5,
-      "dark_brown_pct": 1.27,
-      "green_pct": 8.86,
+      "red_count": 72,
+      "yellow_count": 6,
+      "dark_brown_pct": 0.0,
+      "green_pct": 6.02,
       "low_visibility_pct": 0.0,
-      "red_pct": 83.54,
-      "yellow_pct": 6.33,
+      "red_pct": 86.75,
+      "yellow_pct": 7.23,
       "maturity_stage": "Optimal Harvest Window",
-      "maturity_notes": "83.5% ripe red cherries among discernible fruit. Peak maturity for washed Arabica (Plantation Grade A). High mucilage sugar Brix accumulation.",
+      "maturity_notes": "86.8% ripe red cherries among discernible fruit. Peak maturity for washed Arabica (Plantation Grade A). High mucilage sugar Brix accumulation.",
       "detections": [
         {
           "class_id": 3,
           "class_name": "red_cherry",
-          "confidence": 0.9146,
+          "confidence": 0.999,
           "bbox": [
-            0.29667,
-            0.17812,
-            0.03796,
-            0.02912
+            0.29472,
+            0.32097,
+            0.02872,
+            0.02461
           ],
           "pixel_coords": [
-            133,
-            104,
-            151,
-            123
+            134,
+            197,
+            148,
+            213
           ]
         },
         {
           "class_id": 3,
           "class_name": "red_cherry",
-          "confidence": 0.9021,
+          "confidence": 0.9984,
           "bbox": [
-            0.24407,
-            0.26607,
-            0.03901,
-            0.02808
-          ],
-          "pixel_coords": [
-            107,
-            161,
-            126,
-            179
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.8975,
-          "bbox": [
-            0.29838,
-            0.15495,
-            0.04275,
-            0.02907
-          ],
-          "pixel_coords": [
-            132,
-            89,
-            153,
-            108
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.8876,
-          "bbox": [
-            0.36099,
-            0.75798,
-            0.04324,
-            0.0318
-          ],
-          "pixel_coords": [
-            162,
-            474,
-            183,
-            495
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.8752,
-          "bbox": [
-            0.35987,
-            0.80201,
-            0.03715,
-            0.02941
-          ],
-          "pixel_coords": [
-            163,
-            503,
-            181,
-            522
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.869,
-          "bbox": [
-            0.21769,
-            0.27849,
-            0.04132,
-            0.0278
-          ],
-          "pixel_coords": [
-            94,
-            169,
-            114,
-            187
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.8531,
-          "bbox": [
-            0.26896,
-            0.04026,
-            0.04238,
-            0.03227
-          ],
-          "pixel_coords": [
-            118,
-            15,
-            139,
-            36
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.8493,
-          "bbox": [
-            0.2948,
-            0.31968,
-            0.03662,
-            0.02977
-          ],
-          "pixel_coords": [
-            132,
-            195,
-            150,
-            214
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.8456,
-          "bbox": [
-            0.30194,
-            0.05357,
-            0.03277,
-            0.02856
-          ],
-          "pixel_coords": [
-            137,
-            25,
-            152,
-            43
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.8414,
-          "bbox": [
-            0.25003,
-            0.31393,
-            0.03825,
-            0.0304
-          ],
-          "pixel_coords": [
-            110,
-            191,
-            129,
-            210
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.8304,
-          "bbox": [
-            0.31809,
-            0.30347,
-            0.0395,
-            0.02798
-          ],
-          "pixel_coords": [
-            143,
-            185,
-            162,
-            203
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.8283,
-          "bbox": [
-            0.27662,
-            0.06667,
-            0.03955,
-            0.03077
-          ],
-          "pixel_coords": [
-            123,
-            32,
-            142,
-            52
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.8241,
-          "bbox": [
-            0.31744,
-            0.101,
-            0.03438,
-            0.03293
-          ],
-          "pixel_coords": [
-            144,
-            54,
-            160,
-            75
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.8147,
-          "bbox": [
-            0.2562,
-            0.18998,
-            0.0342,
-            0.03142
-          ],
-          "pixel_coords": [
-            114,
-            111,
-            131,
-            131
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.8035,
-          "bbox": [
-            0.2516,
-            0.05896,
-            0.0348,
-            0.03315
-          ],
-          "pixel_coords": [
-            112,
-            27,
-            129,
-            48
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.8024,
-          "bbox": [
-            0.31016,
-            0.50658,
-            0.03849,
-            0.02932
-          ],
-          "pixel_coords": [
-            139,
-            314,
-            158,
-            333
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.8024,
-          "bbox": [
-            0.30117,
-            0.38835,
-            0.03587,
-            0.03219
-          ],
-          "pixel_coords": [
-            135,
-            238,
-            153,
-            258
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.7948,
-          "bbox": [
-            0.24028,
-            0.39366,
-            0.05103,
-            0.03039
-          ],
-          "pixel_coords": [
-            103,
-            242,
-            127,
-            261
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.7896,
-          "bbox": [
-            0.30625,
-            0.8033,
-            0.03886,
-            0.02684
-          ],
-          "pixel_coords": [
-            137,
-            505,
-            156,
-            522
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.7893,
-          "bbox": [
-            0.3531,
-            0.94437,
-            0.03975,
-            0.03306
-          ],
-          "pixel_coords": [
-            159,
-            593,
-            179,
-            614
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.7872,
-          "bbox": [
-            0.24914,
-            0.41371,
-            0.04082,
-            0.02912
-          ],
-          "pixel_coords": [
-            109,
-            255,
-            129,
-            274
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.7823,
-          "bbox": [
-            0.3191,
-            0.07609,
-            0.0334,
-            0.02825
+            0.31905,
+            0.30313,
+            0.03076,
+            0.02385
           ],
           "pixel_coords": [
             145,
-            39,
-            161,
-            57
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.7689,
-          "bbox": [
-            0.2415,
-            0.15395,
-            0.0425,
-            0.03013
-          ],
-          "pixel_coords": [
-            105,
-            88,
-            126,
-            108
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.762,
-          "bbox": [
-            0.3205,
-            0.17313,
-            0.03913,
-            0.02965
-          ],
-          "pixel_coords": [
-            144,
-            101,
-            163,
-            120
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.7587,
-          "bbox": [
-            0.31698,
-            0.82292,
-            0.04337,
-            0.0281
-          ],
-          "pixel_coords": [
-            141,
-            517,
-            162,
-            535
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.7502,
-          "bbox": [
-            0.22486,
-            0.3012,
-            0.04068,
-            0.02646
-          ],
-          "pixel_coords": [
-            98,
-            184,
-            117,
+            186,
+            160,
             201
           ]
         },
         {
           "class_id": 3,
           "class_name": "red_cherry",
-          "confidence": 0.7464,
+          "confidence": 0.9972,
           "bbox": [
-            0.30613,
-            0.87365,
-            0.03755,
-            0.03101
-          ],
-          "pixel_coords": [
-            137,
-            549,
-            155,
-            569
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.7303,
-          "bbox": [
-            0.27892,
-            0.13379,
-            0.03572,
-            0.02679
-          ],
-          "pixel_coords": [
-            125,
-            77,
-            142,
-            94
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.7271,
-          "bbox": [
-            0.32389,
-            0.39923,
-            0.03789,
-            0.03423
-          ],
-          "pixel_coords": [
-            146,
-            244,
-            164,
-            266
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.7224,
-          "bbox": [
-            0.3895,
-            0.78994,
-            0.04577,
-            0.03413
-          ],
-          "pixel_coords": [
-            175,
-            494,
-            197,
-            516
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.7196,
-          "bbox": [
-            0.32694,
-            0.7633,
-            0.04114,
-            0.02819
-          ],
-          "pixel_coords": [
-            147,
-            479,
-            166,
-            497
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.7155,
-          "bbox": [
-            0.38439,
-            0.76279,
-            0.03876,
-            0.03206
-          ],
-          "pixel_coords": [
-            175,
-            477,
-            193,
-            498
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.7039,
-          "bbox": [
-            0.32454,
-            0.05225,
-            0.03182,
-            0.03227
-          ],
-          "pixel_coords": [
-            148,
-            23,
-            163,
-            43
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.6974,
-          "bbox": [
-            0.27876,
-            0.41987,
-            0.03286,
-            0.02801
-          ],
-          "pixel_coords": [
-            125,
-            259,
-            141,
-            277
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.696,
-          "bbox": [
-            0.31318,
-            0.14697,
-            0.03236,
-            0.02618
+            0.31124,
+            0.50602,
+            0.02962,
+            0.02391
           ],
           "pixel_coords": [
             142,
-            85,
-            158,
-            102
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.6857,
-          "bbox": [
-            0.30485,
-            0.41811,
-            0.03965,
-            0.03618
-          ],
-          "pixel_coords": [
-            136,
-            256,
-            155,
-            279
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.6851,
-          "bbox": [
-            0.27111,
-            0.08481,
-            0.03383,
-            0.02478
-          ],
-          "pixel_coords": [
-            122,
-            46,
-            138,
-            62
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.674,
-          "bbox": [
-            0.30388,
-            0.27905,
-            0.03291,
-            0.02562
-          ],
-          "pixel_coords": [
-            137,
-            170,
-            153,
-            186
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.6657,
-          "bbox": [
-            0.34439,
-            0.06253,
-            0.03682,
-            0.0256
-          ],
-          "pixel_coords": [
+            316,
             156,
-            31,
-            174,
-            48
+            331
           ]
         },
         {
           "class_id": 3,
           "class_name": "red_cherry",
-          "confidence": 0.6359,
+          "confidence": 0.9967,
           "bbox": [
-            0.31176,
-            0.19431,
-            0.03688,
-            0.0279
+            0.24902,
+            0.3141,
+            0.03016,
+            0.02588
           ],
           "pixel_coords": [
-            140,
-            115,
-            158,
-            133
+            112,
+            192,
+            126,
+            209
           ]
         },
         {
           "class_id": 3,
           "class_name": "red_cherry",
-          "confidence": 0.6011,
+          "confidence": 0.9967,
           "bbox": [
-            0.33075,
-            0.92636,
-            0.03856,
-            0.03592
+            0.35284,
+            0.94401,
+            0.03074,
+            0.02631
           ],
           "pixel_coords": [
-            149,
-            581,
-            168,
-            604
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.5985,
-          "bbox": [
-            0.33947,
-            0.08473,
-            0.03165,
-            0.02698
-          ],
-          "pixel_coords": [
-            155,
-            45,
-            170,
-            62
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.582,
-          "bbox": [
-            0.29831,
-            0.03099,
-            0.03851,
-            0.02992
-          ],
-          "pixel_coords": [
-            133,
-            10,
-            152,
-            29
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.5724,
-          "bbox": [
-            0.30367,
-            0.37679,
-            0.04118,
-            0.02489
-          ],
-          "pixel_coords": [
-            135,
-            233,
-            155,
-            249
-          ]
-        },
-        {
-          "class_id": 1,
-          "class_name": "green_cherry",
-          "confidence": 0.5686,
-          "bbox": [
-            0.309,
-            0.85063,
-            0.04453,
-            0.03091
-          ],
-          "pixel_coords": [
-            137,
-            534,
-            159,
-            554
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.5681,
-          "bbox": [
-            0.32935,
-            0.87466,
-            0.03982,
-            0.03683
-          ],
-          "pixel_coords": [
-            148,
-            547,
-            167,
-            571
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.5404,
-          "bbox": [
-            0.2471,
-            0.16625,
-            0.0447,
-            0.02532
-          ],
-          "pixel_coords": [
-            107,
-            98,
-            129,
-            114
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.5298,
-          "bbox": [
-            0.40515,
-            0.90983,
-            0.03705,
-            0.03446
-          ],
-          "pixel_coords": [
-            185,
-            571,
-            203,
-            593
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.5204,
-          "bbox": [
-            0.33246,
-            0.9011,
-            0.03413,
-            0.02721
-          ],
-          "pixel_coords": [
-            151,
-            567,
-            167,
-            585
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.5096,
-          "bbox": [
-            0.34754,
-            0.82087,
-            0.03574,
-            0.02616
-          ],
-          "pixel_coords": [
-            158,
-            516,
-            175,
-            533
-          ]
-        },
-        {
-          "class_id": 1,
-          "class_name": "green_cherry",
-          "confidence": 0.4781,
-          "bbox": [
-            0.35106,
-            0.77951,
-            0.04631,
-            0.03032
-          ],
-          "pixel_coords": [
-            157,
-            489,
-            179,
-            508
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.4337,
-          "bbox": [
-            0.29758,
-            0.78177,
-            0.05992,
-            0.03254
-          ],
-          "pixel_coords": [
-            128,
-            489,
-            157,
-            510
-          ]
-        },
-        {
-          "class_id": 1,
-          "class_name": "green_cherry",
-          "confidence": 0.4317,
-          "bbox": [
-            0.40098,
-            0.83881,
-            0.03849,
-            0.03037
-          ],
-          "pixel_coords": [
-            183,
-            527,
-            201,
-            546
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.4249,
-          "bbox": [
-            0.39454,
-            0.87643,
-            0.05226,
-            0.03133
-          ],
-          "pixel_coords": [
+            161,
+            595,
             176,
-            550,
-            201,
-            570
+            612
           ]
         },
         {
           "class_id": 3,
           "class_name": "red_cherry",
-          "confidence": 0.4201,
+          "confidence": 0.9962,
           "bbox": [
-            0.37413,
-            0.84811,
-            0.03693,
-            0.03209
+            0.22361,
+            0.30109,
+            0.03257,
+            0.02275
           ],
           "pixel_coords": [
-            170,
-            532,
-            188,
-            553
-          ]
-        },
-        {
-          "class_id": 0,
-          "class_name": "dark_brown_cherry",
-          "confidence": 0.414,
-          "bbox": [
-            0.27263,
-            0.29931,
-            0.03701,
-            0.02595
-          ],
-          "pixel_coords": [
-            121,
-            183,
-            139,
+            99,
+            185,
+            115,
             199
           ]
         },
         {
           "class_id": 3,
           "class_name": "red_cherry",
-          "confidence": 0.4051,
+          "confidence": 0.9956,
           "bbox": [
-            0.39352,
-            0.86502,
-            0.04894,
-            0.03414
+            0.27793,
+            0.06631,
+            0.0299,
+            0.02454
           ],
           "pixel_coords": [
-            177,
-            542,
-            200,
-            564
+            126,
+            34,
+            140,
+            50
           ]
         },
         {
           "class_id": 3,
           "class_name": "red_cherry",
-          "confidence": 0.3901,
+          "confidence": 0.9942,
           "bbox": [
-            0.38462,
-            0.90488,
-            0.03464,
-            0.03104
+            0.25671,
+            0.19023,
+            0.02811,
+            0.02544
           ],
           "pixel_coords": [
-            176,
-            569,
-            192,
+            116,
+            113,
+            129,
+            129
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.994,
+          "bbox": [
+            0.21703,
+            0.27728,
+            0.03568,
+            0.02409
+          ],
+          "pixel_coords": [
+            95,
+            169,
+            112,
+            185
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9935,
+          "bbox": [
+            0.27935,
+            0.42022,
+            0.02655,
+            0.02293
+          ],
+          "pixel_coords": [
+            127,
+            261,
+            140,
+            276
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.991,
+          "bbox": [
+            0.24554,
+            0.26569,
+            0.03091,
+            0.02366
+          ],
+          "pixel_coords": [
+            110,
+            162,
+            125,
+            177
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9909,
+          "bbox": [
+            0.24237,
+            0.39273,
+            0.03822,
+            0.02741
+          ],
+          "pixel_coords": [
+            107,
+            242,
+            125,
+            260
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9898,
+          "bbox": [
+            0.31561,
+            0.8228,
+            0.03428,
+            0.02422
+          ],
+          "pixel_coords": [
+            143,
+            518,
+            159,
+            534
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9897,
+          "bbox": [
+            0.36067,
+            0.75689,
+            0.03103,
+            0.02465
+          ],
+          "pixel_coords": [
+            165,
+            476,
+            180,
+            492
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9895,
+          "bbox": [
+            0.30126,
+            0.38924,
+            0.0302,
+            0.02521
+          ],
+          "pixel_coords": [
+            137,
+            241,
+            151,
+            257
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9885,
+          "bbox": [
+            0.29729,
+            0.1784,
+            0.02983,
+            0.02338
+          ],
+          "pixel_coords": [
+            135,
+            106,
+            149,
+            121
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9882,
+          "bbox": [
+            0.31823,
+            0.07554,
+            0.02536,
+            0.02211
+          ],
+          "pixel_coords": [
+            146,
+            41,
+            158,
+            55
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9872,
+          "bbox": [
+            0.32625,
+            0.3972,
+            0.03121,
+            0.0248
+          ],
+          "pixel_coords": [
+            149,
+            246,
+            164,
+            262
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9858,
+          "bbox": [
+            0.30426,
+            0.41902,
+            0.03364,
+            0.0302
+          ],
+          "pixel_coords": [
+            137,
+            258,
+            154,
+            277
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9857,
+          "bbox": [
+            0.24181,
+            0.15297,
+            0.03704,
+            0.02445
+          ],
+          "pixel_coords": [
+            107,
+            90,
+            124,
+            105
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.985,
+          "bbox": [
+            0.24928,
+            0.41525,
+            0.03305,
+            0.02577
+          ],
+          "pixel_coords": [
+            111,
+            257,
+            127,
+            274
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9841,
+          "bbox": [
+            0.30218,
+            0.05426,
+            0.02651,
+            0.0232
+          ],
+          "pixel_coords": [
+            138,
+            27,
+            151,
+            42
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9829,
+          "bbox": [
+            0.3019,
+            0.87437,
+            0.02619,
+            0.0242
+          ],
+          "pixel_coords": [
+            138,
+            551,
+            151,
+            567
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9816,
+          "bbox": [
+            0.3848,
+            0.76177,
+            0.03025,
+            0.02749
+          ],
+          "pixel_coords": [
+            177,
+            478,
+            191,
+            496
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9815,
+          "bbox": [
+            0.29615,
+            0.15519,
+            0.02992,
+            0.02238
+          ],
+          "pixel_coords": [
+            134,
+            92,
+            149,
+            106
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9805,
+          "bbox": [
+            0.328,
+            0.76151,
+            0.03396,
+            0.0235
+          ],
+          "pixel_coords": [
+            149,
+            479,
+            165,
+            494
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9805,
+          "bbox": [
+            0.37814,
+            0.94748,
+            0.02565,
+            0.02203
+          ],
+          "pixel_coords": [
+            175,
+            599,
+            187,
+            613
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9797,
+          "bbox": [
+            0.30488,
+            0.8033,
+            0.03113,
+            0.02246
+          ],
+          "pixel_coords": [
+            138,
+            506,
+            153,
+            521
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9787,
+          "bbox": [
+            0.31424,
+            0.14648,
+            0.02471,
+            0.02139
+          ],
+          "pixel_coords": [
+            144,
+            86,
+            156,
+            100
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9786,
+          "bbox": [
+            0.30809,
+            0.37549,
+            0.02909,
+            0.02155
+          ],
+          "pixel_coords": [
+            140,
+            233,
+            154,
+            247
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9756,
+          "bbox": [
+            0.27047,
+            0.04191,
+            0.03198,
+            0.02353
+          ],
+          "pixel_coords": [
+            122,
+            19,
+            137,
+            34
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9752,
+          "bbox": [
+            0.25079,
+            0.06093,
+            0.02962,
+            0.02515
+          ],
+          "pixel_coords": [
+            113,
+            30,
+            127,
+            47
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9743,
+          "bbox": [
+            0.32533,
+            0.05235,
+            0.0259,
+            0.02463
+          ],
+          "pixel_coords": [
+            149,
+            25,
+            162,
+            41
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9731,
+          "bbox": [
+            0.29671,
+            0.03175,
+            0.03,
+            0.02497
+          ],
+          "pixel_coords": [
+            135,
+            12,
+            149,
+            28
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9713,
+          "bbox": [
+            0.27998,
+            0.13266,
+            0.02661,
+            0.02201
+          ],
+          "pixel_coords": [
+            128,
+            77,
+            140,
+            91
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9689,
+          "bbox": [
+            0.34268,
+            0.06211,
+            0.02998,
+            0.02223
+          ],
+          "pixel_coords": [
+            157,
+            32,
+            171,
+            46
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.967,
+          "bbox": [
+            0.39044,
+            0.79,
+            0.03999,
+            0.02794
+          ],
+          "pixel_coords": [
+            177,
+            496,
+            197,
+            514
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9668,
+          "bbox": [
+            0.3145,
+            0.19346,
+            0.02696,
+            0.02087
+          ],
+          "pixel_coords": [
+            144,
+            117,
+            157,
+            130
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9641,
+          "bbox": [
+            0.32292,
+            0.17381,
+            0.03033,
+            0.02224
+          ],
+          "pixel_coords": [
+            147,
+            104,
+            162,
+            118
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9594,
+          "bbox": [
+            0.31614,
+            0.09665,
+            0.02953,
+            0.02474
+          ],
+          "pixel_coords": [
+            144,
+            53,
+            158,
+            69
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9564,
+          "bbox": [
+            0.33334,
+            0.90096,
+            0.02482,
+            0.01855
+          ],
+          "pixel_coords": [
+            154,
+            570,
+            165,
+            582
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9517,
+          "bbox": [
+            0.3393,
+            0.08504,
+            0.0249,
+            0.02159
+          ],
+          "pixel_coords": [
+            156,
+            47,
+            168,
+            61
+          ]
+        },
+        {
+          "class_id": 1,
+          "class_name": "green_cherry",
+          "confidence": 0.9485,
+          "bbox": [
+            0.30849,
+            0.84993,
+            0.03726,
+            0.0259
+          ],
+          "pixel_coords": [
+            139,
+            535,
+            157,
+            552
+          ]
+        },
+        {
+          "class_id": 1,
+          "class_name": "green_cherry",
+          "confidence": 0.9393,
+          "bbox": [
+            0.34808,
+            0.77894,
+            0.03281,
+            0.02428
+          ],
+          "pixel_coords": [
+            159,
+            490,
+            174,
+            506
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9349,
+          "bbox": [
+            0.30487,
+            0.27922,
+            0.02338,
+            0.01915
+          ],
+          "pixel_coords": [
+            140,
+            172,
+            151,
+            184
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9105,
+          "bbox": [
+            0.26675,
+            0.02591,
+            0.02888,
+            0.0234
+          ],
+          "pixel_coords": [
+            121,
+            9,
+            134,
+            24
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.9096,
+          "bbox": [
+            0.32829,
+            0.87205,
+            0.03356,
+            0.03085
+          ],
+          "pixel_coords": [
+            149,
+            548,
+            165,
+            567
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.895,
+          "bbox": [
+            0.37453,
+            0.84725,
+            0.02698,
+            0.02267
+          ],
+          "pixel_coords": [
+            173,
+            534,
+            186,
+            549
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.8919,
+          "bbox": [
+            0.40499,
+            0.90997,
+            0.02718,
+            0.02093
+          ],
+          "pixel_coords": [
+            187,
+            575,
+            200,
             589
           ]
         },
         {
           "class_id": 3,
           "class_name": "red_cherry",
-          "confidence": 0.3698,
+          "confidence": 0.8917,
           "bbox": [
-            0.26556,
-            0.02856,
-            0.04158,
-            0.03513
+            0.36008,
+            0.80151,
+            0.03017,
+            0.02437
           ],
           "pixel_coords": [
-            117,
-            7,
-            137,
-            29
-          ]
-        },
-        {
-          "class_id": 4,
-          "class_name": "yellow_cherry",
-          "confidence": 0.368,
-          "bbox": [
-            0.40203,
-            0.83833,
-            0.03842,
-            0.03133
-          ],
-          "pixel_coords": [
-            183,
-            526,
-            202,
-            546
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.3612,
-          "bbox": [
-            0.29226,
-            0.1997,
-            0.03794,
-            0.03161
-          ],
-          "pixel_coords": [
-            131,
-            117,
-            149,
-            137
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.3575,
-          "bbox": [
-            0.37743,
-            0.94933,
-            0.02998,
-            0.03006
-          ],
-          "pixel_coords": [
-            173,
-            597,
-            188,
-            617
-          ]
-        },
-        {
-          "class_id": 1,
-          "class_name": "green_cherry",
-          "confidence": 0.3535,
-          "bbox": [
-            0.34255,
-            0.84372,
-            0.04084,
-            0.03204
-          ],
-          "pixel_coords": [
-            154,
-            529,
-            174,
-            550
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.3483,
-          "bbox": [
-            0.40479,
-            0.89703,
-            0.04154,
-            0.0293
-          ],
-          "pixel_coords": [
-            184,
-            564,
-            204,
-            583
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.3457,
-          "bbox": [
-            0.24502,
-            0.40458,
-            0.04711,
-            0.03817
-          ],
-          "pixel_coords": [
-            106,
-            246,
-            128,
-            271
-          ]
-        },
-        {
-          "class_id": 1,
-          "class_name": "green_cherry",
-          "confidence": 0.3455,
-          "bbox": [
-            0.37662,
-            0.9283,
-            0.03672,
-            0.02864
-          ],
-          "pixel_coords": [
-            171,
-            584,
-            189,
-            603
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.344,
-          "bbox": [
-            0.25432,
-            0.42141,
-            0.0445,
-            0.03287
-          ],
-          "pixel_coords": [
-            111,
-            259,
-            132,
-            280
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.3404,
-          "bbox": [
-            0.25463,
-            0.15595,
-            0.05552,
-            0.03186
-          ],
-          "pixel_coords": [
-            108,
-            89,
-            135,
-            110
-          ]
-        },
-        {
-          "class_id": 4,
-          "class_name": "yellow_cherry",
-          "confidence": 0.3289,
-          "bbox": [
-            0.39562,
-            0.86461,
-            0.04805,
-            0.03374
-          ],
-          "pixel_coords": [
-            178,
-            542,
-            201,
-            564
-          ]
-        },
-        {
-          "class_id": 1,
-          "class_name": "green_cherry",
-          "confidence": 0.3179,
-          "bbox": [
-            0.36098,
-            0.88837,
-            0.04175,
-            0.03225
-          ],
-          "pixel_coords": [
-            163,
-            558,
-            183,
-            578
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.3069,
-          "bbox": [
-            0.38062,
-            0.81559,
-            0.03681,
-            0.03004
-          ],
-          "pixel_coords": [
-            173,
-            512,
-            191,
-            531
-          ]
-        },
-        {
-          "class_id": 4,
-          "class_name": "yellow_cherry",
-          "confidence": 0.2996,
-          "bbox": [
-            0.38532,
-            0.90443,
-            0.03504,
-            0.03052
-          ],
-          "pixel_coords": [
-            176,
-            569,
-            193,
-            588
-          ]
-        },
-        {
-          "class_id": 1,
-          "class_name": "green_cherry",
-          "confidence": 0.2933,
-          "bbox": [
-            0.2972,
-            0.01185,
-            0.0549,
-            0.0235
-          ],
-          "pixel_coords": [
-            129,
-            0,
-            155,
-            15
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.2806,
-          "bbox": [
-            0.34849,
-            0.9213,
-            0.0399,
-            0.03065
-          ],
-          "pixel_coords": [
-            157,
-            579,
-            176,
-            599
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.277,
-          "bbox": [
-            0.35884,
-            0.7693,
-            0.05138,
-            0.03192
-          ],
-          "pixel_coords": [
-            159,
-            482,
-            184,
-            502
-          ]
-        },
-        {
-          "class_id": 3,
-          "class_name": "red_cherry",
-          "confidence": 0.27,
-          "bbox": [
-            0.39198,
-            0.79821,
-            0.05101,
-            0.03045
-          ],
-          "pixel_coords": [
-            175,
-            501,
-            200,
+            165,
+            505,
+            180,
             520
           ]
         },
         {
           "class_id": 3,
           "class_name": "red_cherry",
-          "confidence": 0.2674,
+          "confidence": 0.8892,
           "bbox": [
-            0.33209,
-            0.80518,
-            0.03163,
-            0.02473
+            0.32977,
+            0.92418,
+            0.03009,
+            0.02912
           ],
           "pixel_coords": [
             151,
-            507,
-            166,
-            523
+            582,
+            165,
+            600
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.8642,
+          "bbox": [
+            0.27004,
+            0.08471,
+            0.02694,
+            0.02269
+          ],
+          "pixel_coords": [
+            123,
+            46,
+            136,
+            61
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.8618,
+          "bbox": [
+            0.40462,
+            0.88118,
+            0.02785,
+            0.02018
+          ],
+          "pixel_coords": [
+            187,
+            557,
+            200,
+            570
           ]
         },
         {
           "class_id": 4,
           "class_name": "yellow_cherry",
-          "confidence": 0.2579,
+          "confidence": 0.8581,
           "bbox": [
-            0.35484,
-            0.86417,
-            0.04081,
-            0.03059
+            0.40105,
+            0.83684,
+            0.03133,
+            0.02341
           ],
           "pixel_coords": [
-            160,
+            184,
+            528,
+            200,
+            543
+          ]
+        },
+        {
+          "class_id": 1,
+          "class_name": "green_cherry",
+          "confidence": 0.8545,
+          "bbox": [
+            0.34049,
+            0.84325,
+            0.03551,
+            0.02475
+          ],
+          "pixel_coords": [
+            154,
+            531,
+            171,
+            547
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.8347,
+          "bbox": [
+            0.26331,
+            0.13404,
+            0.02151,
+            0.02051
+          ],
+          "pixel_coords": [
+            121,
+            79,
+            131,
+            92
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.8321,
+          "bbox": [
+            0.24825,
+            0.17014,
+            0.03032,
+            0.01861
+          ],
+          "pixel_coords": [
+            111,
+            102,
+            126,
+            114
+          ]
+        },
+        {
+          "class_id": 4,
+          "class_name": "yellow_cherry",
+          "confidence": 0.8036,
+          "bbox": [
+            0.35501,
+            0.86132,
+            0.03034,
+            0.02443
+          ],
+          "pixel_coords": [
+            163,
             543,
+            177,
+            559
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.7739,
+          "bbox": [
+            0.41057,
+            0.89832,
+            0.02328,
+            0.01752
+          ],
+          "pixel_coords": [
+            191,
+            569,
+            202,
+            580
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.7594,
+          "bbox": [
+            0.38617,
+            0.88125,
+            0.02387,
+            0.01845
+          ],
+          "pixel_coords": [
+            179,
+            558,
+            191,
+            569
+          ]
+        },
+        {
+          "class_id": 4,
+          "class_name": "yellow_cherry",
+          "confidence": 0.7554,
+          "bbox": [
+            0.38427,
+            0.90536,
+            0.02783,
+            0.02581
+          ],
+          "pixel_coords": [
+            177,
+            571,
+            191,
+            587
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.7485,
+          "bbox": [
+            0.32095,
+            0.10531,
+            0.02425,
+            0.02227
+          ],
+          "pixel_coords": [
+            148,
+            60,
+            159,
+            74
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.7327,
+          "bbox": [
+            0.30276,
+            0.7755,
+            0.0235,
+            0.01908
+          ],
+          "pixel_coords": [
+            139,
+            490,
+            150,
+            502
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.7131,
+          "bbox": [
+            0.41053,
+            0.86477,
+            0.0244,
+            0.02149
+          ],
+          "pixel_coords": [
+            191,
+            546,
+            202,
+            560
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.7079,
+          "bbox": [
+            0.2966,
+            0.20345,
+            0.0207,
+            0.01901
+          ],
+          "pixel_coords": [
+            137,
+            124,
+            147,
+            136
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.6984,
+          "bbox": [
+            0.39746,
+            0.79469,
+            0.03134,
+            0.02527
+          ],
+          "pixel_coords": [
+            183,
+            500,
+            198,
+            516
+          ]
+        },
+        {
+          "class_id": 4,
+          "class_name": "yellow_cherry",
+          "confidence": 0.6851,
+          "bbox": [
+            0.37677,
+            0.9282,
+            0.02726,
+            0.02287
+          ],
+          "pixel_coords": [
+            174,
+            586,
+            187,
+            601
+          ]
+        },
+        {
+          "class_id": 4,
+          "class_name": "yellow_cherry",
+          "confidence": 0.6664,
+          "bbox": [
+            0.3617,
+            0.8936,
+            0.02946,
+            0.02066
+          ],
+          "pixel_coords": [
+            166,
+            565,
             180,
+            578
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.6419,
+          "bbox": [
+            0.3573,
+            0.91721,
+            0.02979,
+            0.02812
+          ],
+          "pixel_coords": [
+            164,
+            578,
+            178,
+            596
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.6403,
+          "bbox": [
+            0.26141,
+            0.42594,
+            0.02333,
+            0.01951
+          ],
+          "pixel_coords": [
+            119,
+            266,
+            131,
+            278
+          ]
+        },
+        {
+          "class_id": 1,
+          "class_name": "green_cherry",
+          "confidence": 0.6374,
+          "bbox": [
+            0.33303,
+            0.80462,
+            0.02672,
+            0.01976
+          ],
+          "pixel_coords": [
+            153,
+            508,
+            166,
+            521
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.6206,
+          "bbox": [
+            0.34732,
+            0.82277,
+            0.02811,
+            0.02142
+          ],
+          "pixel_coords": [
+            159,
+            519,
+            173,
+            533
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.611,
+          "bbox": [
+            0.3813,
+            0.81468,
+            0.03108,
+            0.02507
+          ],
+          "pixel_coords": [
+            175,
+            513,
+            190,
+            529
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.5815,
+          "bbox": [
+            0.40154,
+            0.8644,
+            0.04145,
+            0.0287
+          ],
+          "pixel_coords": [
+            182,
+            544,
+            202,
             562
           ]
         },
         {
-          "class_id": 4,
-          "class_name": "yellow_cherry",
-          "confidence": 0.2512,
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.5757,
           "bbox": [
-            0.35653,
-            0.91732,
-            0.03793,
-            0.03188
+            0.24882,
+            0.04413,
+            0.02344,
+            0.018
           ],
           "pixel_coords": [
+            113,
+            22,
+            125,
+            34
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.4986,
+          "bbox": [
+            0.22893,
+            0.39225,
+            0.03063,
+            0.02299
+          ],
+          "pixel_coords": [
+            102,
+            243,
+            117,
+            258
+          ]
+        },
+        {
+          "class_id": 4,
+          "class_name": "yellow_cherry",
+          "confidence": 0.4623,
+          "bbox": [
+            0.36218,
+            0.87869,
+            0.02986,
+            0.02201
+          ],
+          "pixel_coords": [
+            166,
+            555,
+            181,
+            569
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.3848,
+          "bbox": [
+            0.32918,
+            0.93414,
+            0.02788,
+            0.02074
+          ],
+          "pixel_coords": [
+            151,
+            591,
+            164,
+            604
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.3639,
+          "bbox": [
+            0.28564,
+            0.78376,
+            0.02207,
+            0.01868
+          ],
+          "pixel_coords": [
+            131,
+            495,
+            142,
+            507
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.354,
+          "bbox": [
+            0.30916,
+            0.78813,
+            0.02526,
+            0.01455
+          ],
+          "pixel_coords": [
+            142,
+            499,
+            154,
+            509
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.3511,
+          "bbox": [
+            0.32557,
+            0.40768,
+            0.02544,
+            0.01711
+          ],
+          "pixel_coords": [
+            150,
+            255,
             162,
-            576,
-            180,
-            597
+            266
+          ]
+        },
+        {
+          "class_id": 3,
+          "class_name": "red_cherry",
+          "confidence": 0.3026,
+          "bbox": [
+            0.39698,
+            0.99302,
+            0.03582,
+            0.01034
+          ],
+          "pixel_coords": [
+            181,
+            632,
+            199,
+            638
+          ]
+        },
+        {
+          "class_id": 1,
+          "class_name": "green_cherry",
+          "confidence": 0.2795,
+          "bbox": [
+            0.39999,
+            0.8155,
+            0.02452,
+            0.02071
+          ],
+          "pixel_coords": [
+            186,
+            515,
+            197,
+            528
           ]
         }
       ],
       "is_sample_data": false,
-      "evaluable_cherries": 79,
-      "evaluable_red_pct": 83.54,
-      "evaluable_yellow_pct": 6.33,
-      "evaluable_green_pct": 8.86,
-      "evaluable_dark_brown_pct": 1.27,
+      "evaluable_cherries": 83,
+      "evaluable_red_pct": 86.75,
+      "evaluable_yellow_pct": 7.23,
+      "evaluable_green_pct": 6.02,
+      "evaluable_dark_brown_pct": 0.0,
       "uncertain_cherries": 0,
       "uncertain_pct": 0.0,
-      "mean_confidence": 0.5937,
+      "mean_confidence": 0.8425,
       "denominator_note": "Percentages breakdown: visual shares (red_pct, etc.) use total_cherries denominator. Derived maturity shares use evaluable_cherries denominator (excluding low_visibility_unsure).",
-      "yield_disclaimer": "PHOTOGRAPHIC SAMPLING NOTICE: Cherry counts are detected from 2D photographs of canopy branches. They indicate sampling density and maturity distribution, not total plantation yield per acre."
+      "yield_disclaimer": "PHOTOGRAPHIC SAMPLING NOTICE: Cherry counts are detected from 2D photographs of canopy branches. They indicate sampling density and maturity distribution, not total plantation yield per acre.",
+      "plant_ripeness_score": 90,
+      "tiles_processed": 1,
+      "quality_assessment": "High (Close-up Branch Analysis)"
     }
   ],
-  "aggregated_evaluable_cherries": 79,
-  "avg_evaluable_red_pct": 83.5,
-  "avg_evaluable_yellow_pct": 6.3,
-  "avg_evaluable_green_pct": 8.9,
-  "avg_evaluable_dark_brown_pct": 1.3,
+  "aggregated_evaluable_cherries": 83,
+  "avg_evaluable_red_pct": 86.7,
+  "avg_evaluable_yellow_pct": 7.2,
+  "avg_evaluable_green_pct": 6.0,
+  "avg_evaluable_dark_brown_pct": 0.0,
   "avg_uncertain_pct": 0.0,
-  "photographic_yield_disclaimer": "PHOTOGRAPHIC SAMPLING NOTICE: Cherry counts are detected from 2D photographs of canopy branches. They indicate sampling density and maturity distribution, not total plantation yield per acre."
+  "photographic_yield_disclaimer": "PHOTOGRAPHIC SAMPLING NOTICE: Cherry counts are detected from 2D photographs of canopy branches. They indicate sampling density and maturity distribution, not total plantation yield per acre.",
+  "plant_ripeness_score": 90
 }

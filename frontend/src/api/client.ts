@@ -26,7 +26,7 @@ function getAuthHeaders(): HeadersInit {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
+export async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   const mergedHeaders: HeadersInit = {
     ...getAuthHeaders(),
     ...(options?.headers || {}),
@@ -41,7 +41,9 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
     let errorDetail = 'API request failed';
     try {
       const errorJson = await res.json();
-      errorDetail = errorJson.detail || errorJson.message || res.statusText;
+      errorDetail = Array.isArray(errorJson.detail)
+        ? errorJson.detail.map((issue:any)=>issue.loc.slice(-1)[0]+' '+issue.msg).join(', ')
+        : errorJson.detail || errorJson.message || res.statusText;
     } catch {
       errorDetail = res.statusText;
     }
@@ -78,7 +80,8 @@ export const api = {
     files: File[],
     confidence = 0.25,
     mode: 'branch' | 'whole_plant' = 'branch',
-    saveToSection = true
+    saveToSection = true,
+    locations: string[] = []
   ) => {
     const formData = new FormData();
     if (sectionId !== null && sectionId !== undefined) {
@@ -88,6 +91,7 @@ export const api = {
     formData.append('analysis_mode', mode);
     formData.append('save_to_section', saveToSection ? 'true' : 'false');
     files.forEach((f) => formData.append('files', f));
+    locations.forEach(point=>formData.append('locations',point || ' '));
 
     return fetchJson<BatchAnalysisResponse>(`${API_BASE}/analysis/upload`, {
       method: 'POST',
@@ -338,8 +342,8 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  deleteHarvestDailyLog: (logId: number) =>
-    fetchJson<{ message: string }>(`${API_BASE}/harvest/logs/${logId}`, {
+  deleteHarvestDailyLog: (logId: number, reason:string) =>
+    fetchJson<{ message: string }>(`${API_BASE}/harvest/logs/${logId}?reason=${encodeURIComponent(reason)}`, {
       method: 'DELETE',
     }),
 

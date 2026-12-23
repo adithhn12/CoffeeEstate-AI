@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
+from app.services.season import maturity
+from app.models.season import SamplePoint
 from app.models.estate import Estate, Section
 from app.models.operations import HarvestOperation
 from app.models.analysis import ImageAnalysis
@@ -41,28 +43,31 @@ def upload_and_analyze_cherries(
     save_to_section: bool = Form(default=True),
     files: List[UploadFile] = File(...),
     current_user: Optional[User] = Depends(get_optional_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    locations: Optional[List[str]] = Form(None),
 ):
     """Run blocking inference in FastAPI's worker pool and save a batch atomically."""
     with ExitStack() as cleanup:
         cleanup.callback(db.rollback)
         result = _analyze_batch(section_id, confidence_threshold, analysis_mode,
-                                save_to_section, files, current_user, db, cleanup)
+                                save_to_section, files, current_user, db, cleanup, locations)
         db.commit()
         cleanup.pop_all()
         return result
 
 
 def _analyze_batch(section_id, confidence_threshold, analysis_mode, save_to_section,
-                   files, current_user, db, cleanup):
+                   files, current_user, db, cleanup, locations):
     section: Optional[Section] = None
     if section_id is not None:
         section = db.query(Section).filter(Section.id == section_id).first()
         if not section:
             raise HTTPException(status_code=404, detail="Section not found")
+        if not current_user:
+            raise HTTPException(401, "Sign in to select an estate section.")
         if current_user:
             estate = db.query(Estate).filter(Estate.id == section.estate_id).first()
-            if estate and estate.user_id is not None and estate.user_id != current_user.id:
+            if not estate or estate.user_id != current_user.id:
                 raise HTTPException(status_code=403, detail="Unauthorized access to this estate section.")
 
     inferred_variety = section.coffee_variety if section else "Arabica (Selection 795)"
@@ -91,6 +96,8 @@ def _analyze_batch(section_id, confidence_threshold, analysis_mode, save_to_sect
     dark_brown_counts_accum = 0
     low_vis_counts_accum = 0
 
+    if locations and (len(locations)!=len(files) or any(len(x)>80 for x in locations)):
+        raise HTTPException(400, "Provide one sampling location per photo, up to 80 characters.")
     prepared = []
     for file in files:
         # 1. Validate file extension
@@ -132,7 +139,7 @@ def _analyze_batch(section_id, confidence_threshold, analysis_mode, save_to_sect
         prepared.append((file, safe_filename, result))
 
     # Avoid holding SQLite's write lock during inference.
-    for file, safe_filename, analysis_dict in prepared:
+    for index, (file, safe_filename, analysis_dict) in enumerate(prepared):
         # 4. Save ImageAnalysis record to Database ONLY if user is logged in and save_to_section is True
         saved_id = 0
         is_sample = False
@@ -180,6 +187,8 @@ def _analyze_batch(section_id, confidence_threshold, analysis_mode, save_to_sect
                 ).update({"needs_reanalysis": False})
             db.flush()
             saved_id = db_analysis.id
+            if locations and locations[index].strip():
+                db.add(SamplePoint(analysis_id=saved_id, location=locations[index].strip()))
             is_sample = db_analysis.is_sample_data
 
 
@@ -286,7 +295,7 @@ def _analyze_batch(section_id, confidence_threshold, analysis_mode, save_to_sect
             variety=inferred_variety
         )
 
-    plant_ripeness_calc = min(100, round((avg_eval_red * 1.0) + (avg_eval_brown * 1.0) + (avg_eval_yellow * 0.50)))
+    plant_ripeness_calc = maturity(avg_eval_red, avg_eval_yellow, inferred_variety)
 
     return BatchAnalysisResponse(
         section_id=effective_section_id,
@@ -353,7 +362,7 @@ def get_analysis_history(
         eval_yellow = round((a.yellow_count / eval_count) * 100, 2) if eval_count > 0 else 0.0
         eval_green = round((a.green_count / eval_count) * 100, 2) if eval_count > 0 else 0.0
         eval_brown = round((a.dark_brown_count / eval_count) * 100, 2) if eval_count > 0 else 0.0
-        p_score = min(100, round((eval_red * 1.0) + (eval_brown * 1.0) + (eval_yellow * 0.50)))
+        p_score = a.plant_ripeness_score or 0
         a_mode = getattr(a, "analysis_mode", "branch") or "branch"
 
         results.append(
@@ -413,7 +422,14 @@ def delete_analysis(
         raise HTTPException(status_code=404, detail="Analysis record not found or unauthorized")
 
     paths = (record.storage_path, record.annotated_storage_path)
+    db.query(SamplePoint).filter_by(analysis_id=record.id).delete()
     db.delete(record)
+    db.flush()
+    last = db.query(HarvestOperation).filter_by(section_id=record.section_id, status="completed").order_by(HarvestOperation.completed_at.desc()).first()
+    if last and last.completed_at:
+        last.needs_reanalysis = not db.query(ImageAnalysis).filter(
+            ImageAnalysis.section_id==record.section_id, ImageAnalysis.user_id==current_user.id,
+            ImageAnalysis.analyzed_at>last.completed_at).first()
     db.commit()
     for stored, folder in zip(paths, ("raw", "annotated")):
         if stored and Path(stored).parent == Path("uploads") / folder:

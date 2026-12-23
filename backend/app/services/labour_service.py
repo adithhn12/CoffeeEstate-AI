@@ -1,3 +1,6 @@
+import math
+from app.services.season import active_season
+from app.models.operations import HarvestDailyLog
 from typing import Dict, Any, List, Optional
 from sqlalchemy.orm import Session
 
@@ -36,19 +39,7 @@ def generate_labour_recommendation(
     allow_outdated_override: bool = False,
     override_reason: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """
-    Continuous, deterministic workforce allocation & reallocation algorithm.
-
-    Considers:
-    1. Available workforce (present active workers or capacity).
-    2. Section analysis freshness (Outdated & Not Analysed excluded unless overridden).
-    3. Harvest operation status & post-harvest re-analysis requirement:
-       - Sections whose latest operation is 'completed' with needs_reanalysis=True are excluded
-         until fresh images are uploaded so workers are reallocated to active/ready sections.
-       - Active 'in_progress' operations with remaining_kg / expected_target_kg scale urgency
-         proportionally to remaining workload.
-    4. Section acreage & ripeness urgency (1.00*Ripe + 1.15*Overripe + 0.25*SemiRipe).
-    """
+    """Allocate by remaining work and recent productivity, with acreage as fallback."""
     cfg = get_or_create_settings(db, user_id)
     ready_thresh = getattr(cfg, "harvest_ready_threshold_pct", 65.0) or 65.0
     sections = db.query(Section).filter(Section.estate_id == estate.id).order_by(Section.id).all()
@@ -93,6 +84,9 @@ def generate_labour_recommendation(
         )
 
     eligible_indices: List[int] = []
+    season = active_season(db, estate.id)
+    logs = db.query(HarvestDailyLog).filter_by(estate_id=estate.id).all()
+    limits = []
     scores: List[float] = []
     rows: List[Dict[str, Any]] = []
 
@@ -110,8 +104,8 @@ def generate_labour_recommendation(
             "section_code": s["section_code"],
             "area_acres": s["area_acres"],
             "effective_acres": round(eff_acres, 2),
-            "ripe_pct": la["red_pct"] if la else 0.0,
-            "semi_ripe_pct": la["yellow_pct"] if la else 0.0,
+            "ripe_pct": la["ripe_pct"] if la else 0.0,
+            "semi_ripe_pct": la["semi_pct"] if la else 0.0,
             "unripe_pct": la["green_pct"] if la else 0.0,
             "overripe_pct": la["dark_brown_pct"] if la else 0.0,
             "freshness_status": freshness,
@@ -149,25 +143,36 @@ def generate_labour_recommendation(
             rows.append(base_row)
             continue
 
-        ripe_p = la["red_pct"]
+        ripe_p = la["ripe_pct"]
         overripe_p = la["dark_brown_pct"]
-        semi_p = la["yellow_pct"]
+        reason = None
+        if s["finished"] or op_status == "paused":
+            reason = "Section finished or picking paused."
+        elif op and op_status!="completed" and op["remaining_kg"] == 0:
+            reason = "Target reached. Review and complete this cycle."
+        elif season and la["image_count"] < season.sample_goal and op_status!="in_progress":
+            reason = f"Upload more section photos for automatic allocation ({la['image_count']}/{season.sample_goal} photos)."
+        elif op_status!="in_progress" and overripe_p>=15:
+            reason = "Inspect overripe fruit before assigning a picking crew."
+        elif op_status!="in_progress" and ripe_p < ready_thresh:
+            reason = "Below the picking threshold. Check fruit quality before selective picking."
+        if reason:
+            base_row["explanation"] = reason
+            rows.append(base_row)
+            continue
 
-        urgency = (ripe_p * 1.0 + overripe_p * 1.15 + semi_p * 0.25) / 100.0
-        if (ripe_p + overripe_p) < 10.0 and semi_p < 20.0:
-            urgency = max(0.05, urgency)
-        else:
-            urgency = max(0.15, urgency)
-
-        # Scale by remaining target fraction if an active operation has a target
-        remaining_factor = 1.0
-        remaining_note = ""
-        if op and op["status"] in ("in_progress", "paused") and op["expected_target_kg"]:
-            rem_ratio = (op["remaining_kg"] or 0.0) / op["expected_target_kg"]
-            remaining_factor = max(0.20, min(1.0, rem_ratio))
-            remaining_note = f", {op['remaining_kg']}kg/{op['expected_target_kg']}kg remaining"
-
-        workload_score = round(eff_acres * urgency * remaining_factor, 3)
+        previous = [log for log in logs if log.section_id == s["id"] and log.workers_present]
+        days = sum(log.workers_present for log in previous)
+        rate = (season.rate if season else 0) or (sum(log.quantity_kg for log in previous)/days if days else 0)
+        remaining = op["remaining_kg"] if op and op_status!="completed" else None
+        limit = available_workers
+        remaining_note = ", acreage estimate (no quantity or productivity)"
+        if rate and remaining:
+            horizon = season.days if season else 1
+            limit = math.ceil(remaining/(rate*horizon))
+            remaining_note = f", {remaining:g} kg / {rate:.1f} kg per worker-day over {horizon} days, need {limit}"
+        limits.append(limit)
+        workload_score = round((limit if rate and remaining else eff_acres) * max(0.01, ripe_p / 100), 3)
         eligible_indices.append(idx)
         scores.append(workload_score)
 
@@ -189,7 +194,13 @@ def generate_labour_recommendation(
     elif available_workers == 0:
         warnings.append("No available/present workers found.")
     else:
-        allocs = _largest_remainder_allocate(scores, available_workers)
+        allocs = [0] * len(scores)
+        while sum(allocs) < available_workers:
+            weights = [v if allocs[i]<limits[i] else 0 for i,v in enumerate(scores)]
+            if not sum(weights):
+                break
+            proposed = _largest_remainder_allocate(weights, available_workers-sum(allocs))
+            allocs = [min(cap,n+extra) for cap,n,extra in zip(limits,allocs,proposed)]
         for pos, row_idx in enumerate(eligible_indices):
             rows[row_idx]["recommended_workers"] = allocs[pos]
 
@@ -216,11 +227,7 @@ def generate_labour_recommendation(
         "allow_outdated_override": allow_outdated_override,
         "override_reason": override_reason,
         "freshness_days_limit": cfg.freshness_days_limit,
-        "algorithm_note": (
-            "Continuous Workload Reallocation (Largest Remainder Method): "
-            "Workload = Effective Acreage × (1.00×Ripe% + 1.15×Overripe% + 0.25×SemiRipe%) × Remaining Target Ratio. "
-            "Completed operations awaiting re-analysis and outdated sections are excluded until updated."
-        ),
+        "algorithm_note": "Allocation uses ripe share and remaining kg per worker-day, capped at crew need. Acreage is a fallback when quantity or productivity is missing.",
         "warnings": warnings,
         "sections": rows,
     }

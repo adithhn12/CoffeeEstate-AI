@@ -179,3 +179,17 @@ def test_missing_checkpoint_uses_colour_fallback(tmp_path, monkeypatch):
     assert not info["weights_exist"]
     assert info["model_version"] == "OpenCV-HSV-v1"
     assert info["active_architecture"] == "CV Heuristic"
+
+
+def test_oversized_green_filter_keeps_confident_fruit(monkeypatch):
+    import numpy as np
+    import torch
+
+    def predict(_):
+        boxes = [[i*10,0,i*10+8,8] for i in range(6)]+[[0,15,30,45],[40,15,70,45]]
+        return [dict(boxes=torch.tensor(boxes,dtype=torch.float32),labels=torch.tensor([4]*6+[2,2]),
+                     scores=torch.tensor([.95]*6+[.69,.92]))]
+    monkeypatch.setattr(vision_service,"_frcnn_model",predict)
+    monkeypatch.setattr(vision_service,"_frcnn_device","cpu")
+    _, counts=vision_service._run_frcnn_inference(np.zeros((80,80,3),dtype=np.uint8),80,80,.25)
+    assert counts[1]==1 and counts[3]==6

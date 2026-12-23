@@ -112,6 +112,11 @@ class TestContinuousHarvestCycle(unittest.TestCase):
         log2 = self.client.post(f"/api/harvest/operations/{op_id}/logs", headers=hdr, json={
             "log_date": today_str, "workers_present": 5, "workers_absent": 1, "quantity_kg": 35.0, "working_hours": 7.5
         })
+        self.assertEqual(log2.status_code, 409)
+        log2 = self.client.post(f"/api/harvest/operations/{op_id}/logs", headers=hdr, json={
+            "log_date": today_str, "workers_present": 5, "workers_absent": 1, "quantity_kg": 35.0,
+            "working_hours": 7.5, "notes": "One picker left before the shift."
+        })
         self.assertEqual(log2.status_code, 201, log2.text)
         op_data = log2.json()
         self.assertEqual(op_data["actual_harvested_kg"], 75.0)

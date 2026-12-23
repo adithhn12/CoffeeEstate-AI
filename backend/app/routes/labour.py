@@ -110,6 +110,11 @@ def confirm_labour_allocation(
                 raise HTTPException(status_code=400, detail=f"Duplicate section ID {item.section_id} in allocation request.")
             target_by_section[item.section_id] = item.assigned_workers
             base_info = rec_map.get(item.section_id, {})
+            if item.assigned_workers and not base_info.get("eligible"):
+                if base_info.get("harvest_status")=="paused" or base_info.get("workflow_stage")=="Finished for season":
+                    raise HTTPException(409, "Resume the section before assigning pickers.")
+                if not (req.override_reason or "").strip():
+                    raise HTTPException(409, "Give a reason for assigning pickers outside the recommendation.")
             stored_rows.append({
                 "section_id": item.section_id,
                 "section_name": sections[item.section_id].name,
@@ -129,7 +134,7 @@ def confirm_labour_allocation(
             total_available_workers=available_workers,
             total_allocated_workers=total_requested,
             freshness_days_limit=cfg.freshness_days_limit,
-            override_used=req.allow_outdated_override,
+            override_used=bool(req.override_reason or req.allow_outdated_override),
             override_reason=req.override_reason,
             allocations_json=json.dumps(stored_rows),
         )

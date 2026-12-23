@@ -1,5 +1,6 @@
 import os
 import cv2
+from app.services.season import maturity
 import json
 import time
 import numpy as np
@@ -71,7 +72,7 @@ class VisionService:
             self._frcnn_model = frcnn
             self.active_weights_path = str(target_path)
             self._frcnn_active = True
-            self.model_version = "Faster-RCNN-ResNet50-FPN-Croppie-v2.1"
+            self.model_version = "Faster-RCNN-ResNet50-FPN-Croppie-v2.2"
             self.model_status = "Faster R-CNN (ResNet50-FPN) — Trained on Croppie Coffee dataset (80:20 split)"
             epoch = ckpt.get("epoch", "?")
             map50 = ckpt.get("map50", "N/A")
@@ -313,7 +314,7 @@ class VisionService:
             "maturity_notes": maturity_notes,
             "detections": detections,
             "annotated_storage_path": annotated_path,
-            "plant_ripeness_score": min(100, round((evaluable_red_pct * 1.0) + (evaluable_dark_brown_pct * 1.0) + (evaluable_yellow_pct * 0.50))),
+            "plant_ripeness_score": maturity(evaluable_red_pct, evaluable_yellow_pct, variety),
             "tiles_processed": 1,
             "quality_assessment": "High (Close-up Branch Analysis)",
             "denominator_note": (
@@ -356,11 +357,16 @@ class VisionService:
 
             # The detector applies per-class NMS. Resolve conflicting maturity
             # labels for the same fruit before accumulating branch counts.
-            from torchvision.ops import nms
-            for i in nms(boxes_t, scores_t, iou_threshold=FRCNN_BRANCH_IOU).tolist():
-                conf    = float(scores_t[i].item())
-                if conf < confidence_threshold:
-                    continue
+            from torchvision.ops import box_area, nms
+            keep = nms(boxes_t, scores_t, iou_threshold=FRCNN_BRANCH_IOU)
+            keep = keep[scores_t[keep] >= confidence_threshold]
+            # Require enough nearby fruit to estimate a typical box size.
+            if len(keep) >= 8:
+                area = box_area(boxes_t[keep])
+                suspect = (labels_t[keep] == 2) & (scores_t[keep] < 0.80) & (area > 2.5 * area.median())
+                keep = keep[~suspect]
+            for i in keep.tolist():
+                conf = float(scores_t[i].item())
                 frcnn_label = int(labels_t[i].item())   # 1-indexed
                 cls_id      = frcnn_label - 1            # 0-indexed
                 if cls_id not in counts:
@@ -542,7 +548,7 @@ class VisionService:
         evaluable_green_pct = round((counts[1] / evaluable_cherries) * 100, 1) if evaluable_cherries > 0 else 0.0
         evaluable_dark_brown_pct = round((counts[0] / evaluable_cherries) * 100, 1) if evaluable_cherries > 0 else 0.0
 
-        plant_ripeness_score = min(100, round((evaluable_red_pct * 1.0) + (evaluable_dark_brown_pct * 1.0) + (evaluable_yellow_pct * 0.50)))
+        plant_ripeness_score = maturity(evaluable_red_pct, evaluable_yellow_pct, variety)
 
         if total_detected >= 50 and mean_conf >= 0.45:
             quality_assessment = "High Sampling Confidence (Dense Fruit Sampling Across Canopy)"
@@ -695,7 +701,7 @@ class VisionService:
                 return (
                     "Optimal Whole-Plant Harvest Ready (Yellow Bourbon)",
                     f"Canopy displays uniform golden maturity with {evaluable_yellow_pct:.1f}% yellow cherries and minimal unripe green fruit ({evaluable_green_pct:.1f}%). "
-                    "In Yellow Bourbon cultivars, uniform golden coloration indicates peak Brix sugar development. Broad harvesting readiness: bush is ready for full canopy picking.\n"
+                    "In Yellow Bourbon cultivars, check golden fruit for maturity in the field. Broad harvesting readiness: bush is ready for full canopy picking.\n"
                     "[Ripeness-based estimate: Optimal broad harvesting window is estimated within the next 3–6 days based on visual ripeness; actual timeline will vary with local weather and temperature.]"
                 )
             elif (evaluable_yellow_pct >= 35.0 or (evaluable_yellow_pct + evaluable_red_pct >= 50.0)) and evaluable_green_pct > 18.0:
@@ -706,6 +712,8 @@ class VisionService:
                     "Selective hand-picking is advised: harvest only ripe golden cherries while leaving unripe green fruit on the bush to continue ripening.\n"
                     "[Ripeness-based estimate: Conduct a selective picking pass now; reassess remaining green fruit in 10–14 days based on visual progress, subject to local weather conditions.]"
                 )
+
+            return ("Monitor Yellow Bourbon", "Inspect yellow fruit on additional plants before picking.")
 
         # Tier 2: High Ripe Percentage with Very Few Unripe Cherries -> Broad Harvesting Readiness
         if evaluable_red_pct >= 70.0 and evaluable_green_pct <= 18.0:
@@ -779,26 +787,24 @@ class VisionService:
                 "Resample branch under diffused sunlight for higher precision.]"
             )
 
+        if evaluable_dark_brown_pct >= 15:
+            return ("Overripe / Dried Risk",
+                    f"Inspect the {evaluable_dark_brown_pct:.1f}% brown fruit separately before scheduling pickers.")
         if "yellow bourbon" in variety_lower:
-            if evaluable_yellow_pct >= 55.0:
-                return (
+            if evaluable_yellow_pct < 55:
+                return ("Monitor Yellow Bourbon", "Inspect yellow fruit across additional plants before picking.")
+            return (
                     "Optimal Harvest Window (Yellow Bourbon)",
                     f"{evaluable_yellow_pct:.1f}% yellow cherries among discernible fruit. "
-                    "In Yellow Bourbon cultivars, yellow signifies peak Brix ripeness.{uncertainty_warning}"
+                    f"Confirm maturity in the field before picking.{uncertainty_warning}"
                 )
 
-        if evaluable_dark_brown_pct > 25.0:
-            return (
-                "Overripe / Dried Risk",
-                f"{evaluable_dark_brown_pct:.1f}% overripe/dark brown cherries among discernible fruit. "
-                "Immediate strip picking recommended to prevent berry borer (Hypothenemus hampei) infestation and fungal spoilage.{uncertainty_warning}"
-            )
-        elif evaluable_red_pct >= 55.0:
+        if evaluable_red_pct >= 55.0:
             estate_prep = "washed Arabica (Plantation Grade A)" if "arabica" in variety_lower else "premium natural Robusta"
             return (
                 "Optimal Harvest Window",
                 f"{evaluable_red_pct:.1f}% ripe red cherries among discernible fruit. "
-                f"Peak maturity for {estate_prep}. High mucilage sugar Brix accumulation.{uncertainty_warning}"
+                f"Confirm ripeness with field samples before picking.{uncertainty_warning}"
             )
         elif (evaluable_red_pct + evaluable_yellow_pct >= 60.0) and evaluable_red_pct >= 35.0:
             return (

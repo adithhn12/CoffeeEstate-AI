@@ -12,6 +12,7 @@ from app.services.sample_data import seed_sample_data_if_empty
 import app.models  # noqa: F401 — ensure all SQLAlchemy models are registered before create_all
 
 # Import routers
+from app.routes.seasons import router as seasons_router
 from app.routes.health import router as health_router
 from app.routes.analysis import router as analysis_router, sample_data_router
 from app.routes.auth import router as auth_router
@@ -31,12 +32,10 @@ try:
 except Exception as e:
     print(f"Migration notice: {e}")
 
-# Seed initial data on startup if database is empty
-with SessionLocal() as db:
-    try:
+demo_mode = os.getenv("DEMO_MODE", "").lower() == "true"
+if demo_mode:
+    with SessionLocal() as db:
         seed_sample_data_if_empty(db)
-    except Exception as e:
-        print(f"Startup seed notice: {e}")
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -57,9 +56,11 @@ app.add_middleware(
 app.mount("/uploads", StaticFiles(directory=str(settings.UPLOAD_DIR)), name="uploads")
 
 # Include API Routers
+app.include_router(seasons_router)
 app.include_router(health_router)
 app.include_router(analysis_router)
-app.include_router(sample_data_router)
+if demo_mode:
+    app.include_router(sample_data_router)
 app.include_router(auth_router)
 app.include_router(estates_router)
 app.include_router(workers_router)

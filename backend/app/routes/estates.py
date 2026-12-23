@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.services.season import local_day, active_season
 from app.auth import get_current_user
 from app.models.user import User
 from app.models.estate import Estate, Section
@@ -247,7 +248,7 @@ def get_section_details(
             "green_pct": sh["evaluable_green_pct"],
             "dark_brown_pct": sh["evaluable_dark_brown_pct"],
             "low_visibility_pct": a.low_visibility_pct,
-            "plant_ripeness_score": sh["plant_ripeness_score"],
+            "plant_ripeness_score": a.plant_ripeness_score,
             "maturity_stage": a.maturity_stage,
             "inference_time_ms": a.inference_time_ms,
         })
@@ -285,7 +286,7 @@ def get_section_details(
     # Day-by-day ripeness progression (grouped by calendar date, preserving all analyses)
     by_day = {}
     for a in analyses:
-        d_str = a.analyzed_at.date().isoformat()
+        d_str = local_day(a.analyzed_at).isoformat()
         by_day.setdefault(d_str, []).append(a)
     daily_trend = []
     prev_ripe = None
@@ -293,6 +294,9 @@ def get_section_details(
         day_shares = compute_aggregated_section_shares(by_day[d_str])
         if not day_shares:
             continue
+        if "yellow bourbon" in (sec.coffee_variety or "").lower():
+            day_shares["evaluable_red_pct"], day_shares["evaluable_yellow_pct"] = day_shares["evaluable_yellow_pct"], day_shares["evaluable_red_pct"]
+            day_shares["plant_ripeness_score"] = round(day_shares["evaluable_red_pct"])
         delta_ripe = round(day_shares["evaluable_red_pct"] - prev_ripe, 1) if prev_ripe is not None else None
         prev_ripe = day_shares["evaluable_red_pct"]
         daily_trend.append({
@@ -364,6 +368,8 @@ def delete_section(
     if not sec:
         raise HTTPException(status_code=404, detail="Section not found")
 
+    if active_season(db, estate.id):
+        raise HTTPException(409, "Keep sections intact while the season is open.")
     # Unassign workers first
     db.query(Worker).filter(Worker.current_section_id == sec.id).update({"current_section_id": None})
     db.delete(sec)

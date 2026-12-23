@@ -78,7 +78,7 @@ export const LabourOptimisation: React.FC = () => {
           assigned_workers: manualCounts[s.section_id] ?? 0,
         })),
         allow_outdated_override: allowOverride,
-        override_reason: allowOverride ? (overrideReason || 'Admin override confirmed') : undefined,
+        override_reason: overrideReason || undefined,
         apply_to_workers: true,
       };
       const res = await api.confirmLabour(payload);
@@ -133,16 +133,16 @@ export const LabourOptimisation: React.FC = () => {
       )}
 
       {/* Warnings & Freshness Override Controls */}
-      {rec && rec.warnings.length > 0 && (
+      {rec && (
         <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl space-y-3 text-xs text-amber-950">
-          <div className="flex items-start gap-2.5">
+          {rec.warnings.length>0&&<div className="flex items-start gap-2.5">
             <AlertTriangle size={18} className="text-amber-600 shrink-0 mt-0.5" />
             <div className="space-y-1">
               {rec.warnings.map((w, i) => (
                 <p key={i}>{w}</p>
               ))}
             </div>
-          </div>
+          </div>}
 
           <div className="pt-2 border-t border-amber-200/80 flex flex-col sm:flex-row sm:items-center gap-3">
             <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
@@ -159,12 +159,12 @@ export const LabourOptimisation: React.FC = () => {
               <ShieldAlert size={14} className="text-amber-700" />
               Explicit Admin Override: Include Outdated Sections
             </label>
-            {allowOverride && (
+            {(
               <input
                 type="text"
                 value={overrideReason}
                 onChange={(e) => setOverrideReason(e.target.value)}
-                placeholder="Reason for override (optional)"
+                placeholder="Reason for manual exceptions"
                 className="px-3 py-1.5 bg-white border border-amber-300 rounded-lg text-xs flex-1"
               />
             )}

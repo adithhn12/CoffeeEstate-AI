@@ -1,3 +1,4 @@
+import { fetchJson } from '../api/client';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -29,12 +30,13 @@ export const HarvestOperations: React.FC = () => {
   const [showCreate, setShowCreate] = useState(false);
   const [secId, setSecId] = useState<string>('');
   const [targetKg, setTargetKg] = useState('');
+  const [planOnly,setPlanOnly]=useState(false);
   const [manualOverride, setManualOverride] = useState(false);
   const [opNotes, setOpNotes] = useState('');
 
   // Daily Log Modal/Panel
   const [logOp, setLogOp] = useState<HarvestOperationInfo | null>(null);
-  const [logDate, setLogDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [logDate, setLogDate] = useState(() => new Date().toLocaleDateString('sv-SE'));
   const [workersPresent, setWorkersPresent] = useState('0');
   const [workersAbsent, setWorkersAbsent] = useState('0');
   const [qtyKg, setQtyKg] = useState('');
@@ -73,7 +75,7 @@ export const HarvestOperations: React.FC = () => {
       await api.createHarvestOperation({
         section_id: parseInt(secId, 10),
         expected_target_kg: targetKg.trim() ? parseFloat(targetKg) : null,
-        start_immediately: true,
+        start_immediately: !planOnly,
         manual_override: manualOverride,
         notes: opNotes || undefined,
       });
@@ -81,22 +83,25 @@ export const HarvestOperations: React.FC = () => {
       setTargetKg('');
       setManualOverride(false);
       setOpNotes('');
-      setSuccess('Harvest operation started.');
+      setSuccess(planOnly?'Target saved. Allocate a crew before starting.':'Harvest operation started.');
       loadData();
     } catch (err: any) {
       setError(err.message);
     }
   };
 
-  const handleStatusChange = async (opId: number, status: string) => {
+  const handleStatusChange = async (opId: number, status: string, exception=false) => {
+    const notes=exception?window.prompt('Explain your field decision before starting this cycle'):undefined
+    if(exception&&!notes?.trim())return
+    if(status==='withdrawn'&&!window.confirm('Withdraw this unstarted target?'))return
     try {
       setError(null);
       await api.updateHarvestOperationStatus(opId, {
         status,
-        release_workers: true,
+        release_workers: true, manual_override: exception, notes: notes||undefined,
       });
       setSuccess(
-        status === 'completed'
+        status === 'withdrawn'?'Target withdrawn.':status === 'completed'
           ? 'Harvesting marked completed. Assigned workers released for reallocation & section flagged for re-analysis.'
           : `Operation status updated to ${status.replace('_', ' ')}.`
       );
@@ -105,6 +110,19 @@ export const HarvestOperations: React.FC = () => {
       setError(err.message);
     }
   };
+
+  const [crewHint,setCrewHint]=useState('')
+  useEffect(()=>{
+    if(!logOp || !logDate)return
+    let active=true
+    fetchJson<{present:number;absent:number;unmarked:number;half_days:number}>('/api/seasons/roster/'+logOp.section_id+'?day='+logDate).then(r=>{
+      if(!active)return
+      setWorkersPresent(String(r.present))
+      setWorkersAbsent(String(r.absent))
+      setCrewHint('Current assignments with attendance on this date. '+r.unmarked+' unmarked assumed present, '+r.half_days+' half days. Explain corrections in notes.')
+    }).catch(e=>{if(active)setCrewHint(e.message)})
+    return ()=>{active=false}
+  },[logOp,logDate])
 
   const openLogModal = (op: HarvestOperationInfo) => {
     setLogOp(op);
@@ -244,6 +262,7 @@ export const HarvestOperations: React.FC = () => {
             </div>
           </div>
 
+          <label className="flex gap-2"><input type="checkbox" checked={planOnly} onChange={e=>setPlanOnly(e.target.checked)}/>Save a target for labour planning before starting</label>
           <label className="inline-flex items-center gap-2 text-stone-700 cursor-pointer">
             <input
               type="checkbox"
@@ -251,12 +270,12 @@ export const HarvestOperations: React.FC = () => {
               onChange={(e) => setManualOverride(e.target.checked)}
               className="rounded border-stone-300"
             />
-            Authorised Manual Override (allow starting even if 0 workers currently assigned)
+            Manual exception (explain the decision in Notes)
           </label>
 
           <div className="flex gap-2">
             <button type="submit" className="btn-touch-primary py-2 px-4 text-xs">
-              Start Operation
+              {planOnly?'Save target':'Start operation'}
             </button>
             <button type="button" onClick={() => setShowCreate(false)} className="btn-touch-secondary py-2 px-4 text-xs">
               Cancel
@@ -308,7 +327,7 @@ export const HarvestOperations: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap gap-2 text-xs">
-                  {op.status !== 'completed' && (
+                  {op.status === 'in_progress' && (
                     <button
                       onClick={() => openLogModal(op)}
                       className="px-3 py-1.5 bg-estate-800 hover:bg-estate-900 text-white rounded-lg font-semibold flex items-center gap-1 cursor-pointer"
@@ -340,6 +359,11 @@ export const HarvestOperations: React.FC = () => {
                       <Play size={13} /> Resume / Start
                     </button>
                   )}
+                  {(op.status==='not_started'||op.status==='ready_to_start')&& <>
+                    <button className="btn-touch-secondary p-2" onClick={()=>handleStatusChange(op.id,'in_progress',true)}>Start with exception</button>
+                    {!op.start_date&&<button className="btn-touch-secondary p-2" onClick={()=>handleStatusChange(op.id,'withdrawn')}>Withdraw target</button>}
+                  </>}
+                  {op.status==='paused'&&<button className="btn-touch-secondary p-2" onClick={()=>handleStatusChange(op.id,'ready_to_start')}>Return to labour planning</button>}
                   {op.status === 'completed' && (
                     <Link
                       to={`/analysis?sectionId=${op.section_id}`}
@@ -408,12 +432,13 @@ export const HarvestOperations: React.FC = () => {
                           <td className="py-1.5 text-right">
                             <button
                               onClick={async () => {
-                                if (!window.confirm('Delete this daily log?')) return;
-                                await api.deleteHarvestDailyLog(l.id);
+                                const reason=window.prompt('Reason for reversing this daily log?')
+                                if(!reason?.trim())return
+                                try { await api.deleteHarvestDailyLog(l.id,reason); } catch(e){setError((e as Error).message);return}
                                 loadData();
                               }}
                               className="p-1 text-stone-400 hover:text-rose-600 cursor-pointer"
-                              title="Delete log"
+                              disabled={op.status==='completed'} title={op.status==='completed'?'Completed logs are locked':'Delete log'}
                             >
                               <Trash2 size={12} />
                             </button>
@@ -447,6 +472,8 @@ export const HarvestOperations: React.FC = () => {
                 <label className="block font-semibold text-stone-700 mb-1">Quantity Harvested (kg) *</label>
                 <input type="number" step="0.1" min="0" value={qtyKg} onChange={(e) => setQtyKg(e.target.value)} required className="w-full px-3 py-2 border border-stone-300 rounded-xl" />
               </div>
+              <p className="col-span-full text-xs text-stone-600">{crewHint}</p>
+              {error&&<p role="alert" className="col-span-full text-red-700">{error}</p>}
               <div>
                 <label className="block font-semibold text-stone-700 mb-1">Workers Present</label>
                 <input type="number" min="0" value={workersPresent} onChange={(e) => setWorkersPresent(e.target.value)} required className="w-full px-3 py-2 border border-stone-300 rounded-xl" />

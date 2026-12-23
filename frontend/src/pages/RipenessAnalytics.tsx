@@ -48,8 +48,8 @@ export const RipenessAnalytics: React.FC = () => {
 
   const sectionChartData = sections.map((s) => ({
     name: s.name,
-    Ripe: s.latest_analysis ? s.latest_analysis.red_pct : 0,
-    'Semi-Ripe': s.latest_analysis ? s.latest_analysis.yellow_pct : 0,
+    Ripe: s.latest_analysis ? s.latest_analysis.ripe_pct : 0,
+    'Semi-Ripe': s.latest_analysis ? s.latest_analysis.semi_pct : 0,
     Unripe: s.latest_analysis ? s.latest_analysis.green_pct : 0,
     Overripe: s.latest_analysis ? s.latest_analysis.dark_brown_pct : 0,
   }));

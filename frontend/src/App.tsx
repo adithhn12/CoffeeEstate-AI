@@ -5,6 +5,7 @@ import { Layout } from './components/Layout';
 import { PublicLayout } from './components/PublicLayout';
 import { BrandLogo } from './components/BrandLogo';
 import { PublicLanding } from './pages/PublicLanding';
+import { Seasons } from './pages/Seasons';
 import { Dashboard } from './pages/Dashboard';
 import { EstateSections } from './pages/EstateSections';
 import { SectionDetails } from './pages/SectionDetails';
@@ -56,6 +57,7 @@ const AppRoutes: React.FC = () => {
         <Route path="analysis" element={<RipenessAnalysis />} />
         <Route path="analytics" element={<RipenessAnalytics />} />
         <Route path="labour" element={<LabourOptimisation />} />
+        <Route path="seasons" element={<Seasons />} />
         <Route path="harvest" element={<HarvestOperations />} />
         <Route path="workers" element={<WorkerManagement />} />
         <Route path="reports" element={<ReportsHistory />} />

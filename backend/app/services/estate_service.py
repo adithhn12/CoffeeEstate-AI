@@ -1,4 +1,6 @@
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
+from app.services.season import active_season, local_day, ripe_share, maturity
+from app.models.season import SamplePoint, Season
 from typing import Dict, Any, List, Optional, Tuple
 from sqlalchemy.orm import Session
 
@@ -83,7 +85,7 @@ def compute_evaluable_shares(analysis: ImageAnalysis) -> Dict[str, float]:
     yel_p = round((analysis.yellow_count / eval_total) * 100.0, 1)
     grn_p = round((analysis.green_count / eval_total) * 100.0, 1)
     brn_p = round((analysis.dark_brown_count / eval_total) * 100.0, 1)
-    score = min(100, round(red_p * 1.0 + brn_p * 1.0 + yel_p * 0.50))
+    score = maturity(red_p, yel_p, "")
 
     return {
         "evaluable_cherries": eval_total,
@@ -120,7 +122,7 @@ def compute_aggregated_section_shares(analyses: List[ImageAnalysis]) -> Optional
     grn_p = round((grn_c / eval_total) * 100.0, 1)
     brn_p = round((brn_c / eval_total) * 100.0, 1)
     low_p = round((low_c / total_cherries) * 100.0, 1) if total_cherries > 0 else 0.0
-    score = min(100, round(red_p * 1.0 + brn_p * 1.0 + yel_p * 0.50))
+    score = maturity(red_p, yel_p, "")
 
     return {
         "image_count": len(valid),
@@ -151,7 +153,7 @@ def compute_harvest_priority_from_shares(
         return "Re-Analysis Required"
     if shares["evaluable_dark_brown_pct"] >= 15.0:
         return "Critical (Overripe Risk)"
-    if shares["evaluable_red_pct"] >= harvest_ready_threshold or (shares["evaluable_red_pct"] + shares["evaluable_dark_brown_pct"]) >= (harvest_ready_threshold + 5.0):
+    if shares.get("ripe_pct", shares["evaluable_red_pct"]) >= harvest_ready_threshold:
         return "Ready for Harvest"
     if (shares["evaluable_red_pct"] + shares["evaluable_yellow_pct"]) >= 45.0:
         return "Medium (Approaching)"
@@ -235,8 +237,31 @@ def enrich_section(
         .order_by(ImageAnalysis.analyzed_at.desc())
         .all()
     )
-    latest = analyses[0] if analyses else None
-    agg_shares = compute_aggregated_section_shares(analyses)
+    season = active_season(db, section.estate_id)
+    last_pick = db.query(HarvestOperation).filter_by(section_id=section.id, status="completed").order_by(
+        HarvestOperation.completed_at.desc()).first()
+    cutoff = max((t for t in (season.opened if season else None, last_pick.completed_at if last_pick else None)
+                  if t), default=datetime.min)
+    latest = analyses[0] if analyses and analyses[0].analyzed_at > cutoff else None
+    batch = [a for a in analyses if latest and a.analyzed_at > cutoff and
+             (a.id == latest.id or (latest.session_id and a.session_id == latest.session_id))]
+    # Pool current season photos across uploads. Keep the latest batch for outdated reports.
+    if season and latest and compute_freshness(latest.analyzed_at, freshness_days_limit, due_soon_days)[0] != "Outdated":
+        batch = [a for a in analyses if a.analyzed_at > cutoff and
+                 compute_freshness(a.analyzed_at, freshness_days_limit, due_soon_days)[0] != "Outdated"]
+    agg_shares = compute_aggregated_section_shares(batch)
+    points = db.query(SamplePoint).filter(SamplePoint.analysis_id.in_([a.id for a in batch])).all() if batch else []
+    locations = sorted({p.location.casefold() for p in points})
+    goal = season.sample_goal if season else 3
+    finished = bool(section.id in season.finished if season else db.query(Season.id).filter_by(estate_id=section.estate_id).first())
+    spread = 0
+    if agg_shares:
+        red, yellow = agg_shares["evaluable_red_pct"], agg_shares["evaluable_yellow_pct"]
+        agg_shares["ripe_pct"] = ripe_share(red, yellow, section.coffee_variety)
+        agg_shares["plant_ripeness_score"] = maturity(red, yellow, section.coffee_variety)
+        samples = [ripe_share(sh["evaluable_red_pct"], sh["evaluable_yellow_pct"], section.coffee_variety)
+                   for sh in map(compute_evaluable_shares, batch) if sh["evaluable_cherries"]]
+        spread = round(max(samples)-min(samples), 1) if samples else 0
     freshness_status, days_since, is_fresh = compute_freshness(
         latest.analyzed_at if latest else None,
         freshness_days_limit=freshness_days_limit,
@@ -270,15 +295,22 @@ def enrich_section(
     completed_cycles_count = sum(1 for op in section_ops if op.status == "completed")
 
     has_active_harvest = latest_op is not None and latest_op.status in ("in_progress", "paused", "ready_to_start")
-    is_harvest_ready = priority in ("Ready for Harvest", "Critical (Overripe Risk)")
+    if season and latest and len(batch) < goal and freshness_status!="Outdated":
+        priority = "More samples required"
+    is_harvest_ready = priority == "Ready for Harvest"
     is_monitoring = (not has_active_harvest) and (not is_harvest_ready) and not (
         latest_op is not None and latest_op.status == "completed" and latest_op.needs_reanalysis
     )
-    analyzed_today = latest is not None and latest.analyzed_at.date() == date.today()
-    daily_monitoring_due = is_monitoring and (not analyzed_today)
+    interval = 1
+    if season and agg_shares:
+        interval = season.interval if agg_shares["ripe_pct"] < 25 else (2 if priority.startswith("Medium") else 1)
+        interval = min(interval, freshness_days_limit)
+    next_check = local_day(latest.analyzed_at) + timedelta(days=interval) if latest else date.today()
+    daily_monitoring_due = not finished and is_monitoring and date.today() >= next_check
     pending_reanalysis = bool(
         (latest_op is not None and latest_op.status == "completed" and latest_op.needs_reanalysis)
         or freshness_status == "Outdated"
+        or priority=="More samples required"
         or daily_monitoring_due
     )
 
@@ -293,6 +325,8 @@ def enrich_section(
         workflow_stage = "Re-Analysis Required"
     elif latest is None:
         workflow_stage = "Needs Initial Analysis"
+    elif priority in ("More samples required","Critical (Overripe Risk)"):
+        workflow_stage = priority
     elif is_harvest_ready and assigned_workers == 0:
         workflow_stage = "Ready for Harvest"
     elif assigned_workers > 0:
@@ -300,11 +334,20 @@ def enrich_section(
     else:
         workflow_stage = "Monitoring"
 
+    if finished:
+        workflow_stage = "Finished for season"
+        priority = "Finished for season"
+        pending_reanalysis = is_monitoring = is_fresh = False
     latest_dict = None
     if latest and agg_shares:
         latest_dict = {
             "id": latest.id,
-            "image_count": agg_shares["image_count"],
+            "ripe_pct": agg_shares["ripe_pct"],
+            "semi_pct": red if "yellow bourbon" in (section.coffee_variety or "").lower() else yellow,
+            "locations": locations,
+            "sample_goal": goal,
+            "spread": spread,
+            "image_count": len(batch) if season else agg_shares["image_count"],
             "analyzed_at": latest.analyzed_at.isoformat(),
             "analysis_mode": latest.analysis_mode or "branch",
             "total_cherries": agg_shares["total_cherries"],
@@ -347,7 +390,9 @@ def enrich_section(
         "is_monitoring": is_monitoring,
         "daily_monitoring_due": daily_monitoring_due,
         "pending_reanalysis": pending_reanalysis,
-        "last_analysis_date": latest.analyzed_at.date().isoformat() if latest else None,
+        "finished": finished,
+        "next_check": None if finished or has_active_harvest else next_check.isoformat(),
+        "last_analysis_date": local_day(latest.analyzed_at).isoformat() if latest else None,
         "current_cycle_harvested_kg": round(current_cycle_harvested_kg, 2),
         "cumulative_harvested_kg": cumulative_harvested_kg,
         "completed_cycles_count": completed_cycles_count,
@@ -373,7 +418,7 @@ def compute_estate_analytics(db: Session, estate: Estate, user_id: int) -> Dict[
         (estate.total_acres / len(enriched)) if enriched and estate.total_acres else 1.0
     )
 
-    analysed_sections = [s for s in enriched if s["latest_analysis"] is not None]
+    analysed_sections = [s for s in enriched if s["latest_analysis"] is not None and not s["finished"] and s["is_fresh_for_labour"]]
     fresh_sections = [s for s in enriched if s["is_fresh_for_labour"]]
     outdated_sections = [s for s in enriched if s["freshness_status"] == "Outdated"]
     unanalyzed_sections = [s for s in enriched if s["freshness_status"] == "Not Analysed"]
@@ -395,15 +440,15 @@ def compute_estate_analytics(db: Session, estate: Estate, user_id: int) -> Dict[
             analysed_acres += s["area_acres"]
 
         total_weight += sec_acres
-        w_red += la["red_pct"] * sec_acres
-        w_yel += la["yellow_pct"] * sec_acres
+        w_red += la["ripe_pct"] * sec_acres
+        w_yel += la["semi_pct"] * sec_acres
         w_grn += la["green_pct"] * sec_acres
         w_brn += la["dark_brown_pct"] * sec_acres
         w_score += la["plant_ripeness_score"] * sec_acres
         total_detected_cherries += la["total_cherries"]
 
         prio = s["harvest_priority"]
-        if prio.startswith("Ready") or prio.startswith("High") or prio.startswith("Critical"):
+        if prio.startswith("Ready"):
             ready_count += 1
         elif prio.startswith("Medium"):
             approaching_count += 1
@@ -427,23 +472,24 @@ def compute_estate_analytics(db: Session, estate: Estate, user_id: int) -> Dict[
         all_analyses = (
             db.query(ImageAnalysis)
             .filter(ImageAnalysis.section_id.in_(section_ids), ImageAnalysis.user_id == user_id)
-            .order_by(ImageAnalysis.analyzed_at.asc())
+            .order_by(ImageAnalysis.analyzed_at.desc())
             .limit(100)
             .all()
         )
         sec_map = {s.id: s.name for s in sections}
-        for a in all_analyses:
+        varieties = {s.id: s.coffee_variety for s in sections}
+        for a in reversed(all_analyses):
             sh = compute_evaluable_shares(a)
             trend_points.append({
                 "id": a.id,
                 "date": a.analyzed_at.strftime("%Y-%m-%d %H:%M"),
                 "section_id": a.section_id,
                 "section_name": sec_map.get(a.section_id, "Section"),
-                "ripe_pct": sh["evaluable_red_pct"],
-                "semi_ripe_pct": sh["evaluable_yellow_pct"],
+                "ripe_pct": ripe_share(sh["evaluable_red_pct"],sh["evaluable_yellow_pct"],varieties.get(a.section_id)),
+                "semi_ripe_pct": ripe_share(sh["evaluable_yellow_pct"],sh["evaluable_red_pct"],varieties.get(a.section_id)),
                 "unripe_pct": sh["evaluable_green_pct"],
                 "overripe_pct": sh["evaluable_dark_brown_pct"],
-                "ripeness_score": sh["plant_ripeness_score"],
+                "ripeness_score": a.plant_ripeness_score,
                 "total_cherries": a.total_cherries,
             })
 
@@ -481,8 +527,8 @@ def compute_estate_analytics(db: Session, estate: Estate, user_id: int) -> Dict[
     reanalysis_needed = [s for s in enriched if s["workflow_stage"].endswith("Re-Analysis Required")]
     awaiting_harvest = [
         s for s in enriched
-        if s["workflow_stage"] in ("Workers Assigned", "Not Yet Assigned")
-        and (s["harvest_priority"].startswith("High") or s["harvest_priority"].startswith("Critical") or s["harvest_priority"].startswith("Medium"))
+        if s["workflow_stage"] in ("Workers Assigned", "Ready for Harvest")
+        and s["harvest_priority"] == "Ready for Harvest"
     ]
 
     return {

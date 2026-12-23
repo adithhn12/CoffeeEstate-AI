@@ -1,6 +1,6 @@
-# Coffee Estate AI — Cherry Ripeness Analysis & AI Model Status
+# CoffeeEstateAI — An AI-Driven Coffee Harvest Lifecycle Management and Labour Optimisation System
 
-**Coffee Estate AI** is a specialized computer vision application engineered for coffee plantations. The system provides real-time detection of coffee cherries, maturity classification across 5 developmental stages, harvesting recommendations, and live model diagnostics.
+Manage sampling, picking cycles, staffing, daily weights, wage tickets, expenses and lot dispatch from one estate workspace. See [the season guide](SEASONS.md) for the operating sequence and calculation assumptions.
 
 ---
 
@@ -115,13 +115,13 @@ python backend/tests/run_tests.py
 ```
 
 ### Branch detection comparison
-Faster R-CNN takes priority when its checkpoint loads. The v2.1 branch pipeline applies cross-class suppression at IoU 0.50 after model prediction. Reproduce the [filter comparison](evaluation/BRANCH_FILTERS.md) with the same dataset and `ml/weights/frcnn_best.pth`.
+Faster R-CNN takes priority when its checkpoint loads. The v2.2 branch pipeline applies cross-class suppression at IoU 0.50 after model prediction. Reproduce the [filter comparison](evaluation/BRANCH_FILTERS.md) with the same dataset and `ml/weights/frcnn_best.pth`.
 
 ```bash
 python evaluation/compare_filters.py
 ```
 
-Run `python scripts/verify_regression.py` against the local API on port 8001 to compare the sample with the Faster R-CNN v2.1 baseline.
+Run `python scripts/verify_regression.py` against the local API on port 8001 to compare the sample with the Faster R-CNN v2.2 baseline.
 
 ### Frontend Type Check & Build
 Validate TypeScript definitions and compile the production build:

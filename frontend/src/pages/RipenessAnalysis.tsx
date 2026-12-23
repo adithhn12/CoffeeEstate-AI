@@ -66,6 +66,10 @@ export const RipenessAnalysis: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const [points,setPoints]=useState<string[]>([])
+  const [boxes,showBoxes]=useState(true)
+  const [labels,showLabels]=useState(false)
+  const [fruitClass,setFruitClass]=useState('all')
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
 
   const [filePreviews, setFilePreviews] = useState<string[]>([]);
@@ -101,7 +105,7 @@ export const RipenessAnalysis: React.FC = () => {
     const state = location.state as { preloadedFiles?: File[] } | null;
     if (state?.preloadedFiles && state.preloadedFiles.length > 0) {
       const files = state.preloadedFiles;
-      setSelectedFiles(files);
+      setPoints([]); setSelectedFiles(files);
       setFilePreviews(files.map((f) => URL.createObjectURL(f)));
       setErrorMsg(null);
       navigate(location.pathname + location.search, { replace: true, state: null });
@@ -118,6 +122,7 @@ export const RipenessAnalysis: React.FC = () => {
       setSections([]);
       setSelectedSectionId(null);
     } else {
+      api.getSettings().then(cfg=>setConfidence(cfg.default_confidence_threshold)).catch(()=>{})
       api.getCurrentEstate().then((res) => {
         setSections(res.sections);
         const paramId = searchParams.get('sectionId');
@@ -174,22 +179,17 @@ export const RipenessAnalysis: React.FC = () => {
 
 
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-
-    if (!e.target.files) return;
-
-    const files = Array.from(e.target.files);
-
-    setSelectedFiles(files);
-
-
-
-    const urls = files.map((f) => URL.createObjectURL(f));
-
-    setFilePreviews(urls);
-
+  const appendPhotos = (files: File[]) => {
+    if (!files.length) return;
+    const urls = files.map((file) => URL.createObjectURL(file));
+    setSelectedFiles(previous => [...previous, ...files]);
+    setFilePreviews(previous => [...previous, ...urls]);
     setErrorMsg(null);
+  };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    appendPhotos(Array.from(e.currentTarget.files ?? []));
+    e.currentTarget.value = '';
   };
 
   const handleDropFiles = (e: React.DragEvent<HTMLDivElement>) => {
@@ -202,20 +202,19 @@ export const RipenessAnalysis: React.FC = () => {
       setErrorMsg('Please drop valid JPG or PNG branch photos.');
       return;
     }
-    setSelectedFiles(files);
-    setFilePreviews(files.map((f) => URL.createObjectURL(f)));
-    setErrorMsg(null);
+    appendPhotos(files);
   };
 
 
 
   const handleRemoveSelectedFile = (idx: number) => {
+    URL.revokeObjectURL(filePreviews[idx]);
 
     const updatedFiles = selectedFiles.filter((_, i) => i !== idx);
 
     const updatedUrls = filePreviews.filter((_, i) => i !== idx);
 
-    setSelectedFiles(updatedFiles);
+    setPoints(points.filter((_,i)=>i!==idx)); setSelectedFiles(updatedFiles);
 
     setFilePreviews(updatedUrls);
 
@@ -265,7 +264,8 @@ export const RipenessAnalysis: React.FC = () => {
         selectedFiles,
         confidence,
         effectiveMode,
-        !isGeneral
+        !isGeneral,
+        selectedFiles.map((_,i)=>points[i]||"")
       );
 
 
@@ -329,309 +329,28 @@ export const RipenessAnalysis: React.FC = () => {
 
 
 
-  // Derive comprehensive recommendations from cherry distribution
-
+  // A photo describes visible fruit. The section decision uses the complete batch.
   const getExtendedRecommendations = (item: ImageAnalysis) => {
-
-    const isWholePlant = item.analysis_mode === 'whole_plant';
-
-    const red = (isWholePlant && item.evaluable_red_pct !== undefined && item.evaluable_red_pct !== null)
-
-      ? item.evaluable_red_pct
-
-      : (item.red_pct || 0);
-
-    const yellow = (isWholePlant && item.evaluable_yellow_pct !== undefined && item.evaluable_yellow_pct !== null)
-
-      ? item.evaluable_yellow_pct
-
-      : (item.yellow_pct || 0);
-
-    const green = (isWholePlant && item.evaluable_green_pct !== undefined && item.evaluable_green_pct !== null)
-
-      ? item.evaluable_green_pct
-
-      : (item.green_pct || 0);
-
-    const brown = (isWholePlant && item.evaluable_dark_brown_pct !== undefined && item.evaluable_dark_brown_pct !== null)
-
-      ? item.evaluable_dark_brown_pct
-
-      : (item.dark_brown_pct || 0);
-
-    const uncertain = item.low_visibility_pct || 0;
-
-
-
-    const ripenessScore = item.plant_ripeness_score ?? Math.min(100, Math.round((red * 1.0) + (yellow * 0.45)));
-
-
-
-    let harvestMethod = 'Selective Hand-Picking';
-
-    let harvestWindow = 'Ripeness-based estimate: Monitor development every 4–6 days';
-
-    let processingRoute = 'Standard processing with flotation separation';
-
-    let sugarPotential = 'Developing (Moderate)';
-
-    let urgencyBadge = 'bg-stone-100 text-stone-700 border-stone-300';
-
-    let urgencyLabel = 'Standard Monitoring';
-
-
-
-    if (isWholePlant) {
-
-
-
-      if (brown >= 15) {
-
-        harvestMethod = 'Sanitation Strip Picking & Floater Separation';
-
-        harvestWindow = 'Ripeness-based estimate: Immediate action required (prioritise overripe picking)';
-
-        processingRoute = 'Natural (Dry) processing — floaters segregated in water tanks';
-
-        sugarPotential = 'Degrading (Overripe / Dehydrated fruit)';
-
-        urgencyBadge = 'bg-amber-100 text-amber-900 border-amber-300';
-
-        urgencyLabel = 'Prioritise Overripe Picking';
-
-
-      } else if (red >= 70 && green <= 18) {
-
-
-        harvestMethod = 'Broad Whole-Plant Harvesting (Full Plucking)';
-
-        harvestWindow = 'Ripeness-based estimate: Next 3–6 days (weather-dependent)';
-
-        processingRoute = 'Washed (Wet) processing for premium Plantation Grade A parchment';
-
-        sugarPotential = 'Optimal (Peak Brix & Mucilage Content)';
-
-        urgencyBadge = 'bg-emerald-100 text-emerald-900 border-emerald-300';
-
-        urgencyLabel = 'Broad Harvest Ready';
-
-
-      } else if ((red >= 35 || red + yellow >= 50) && green > 18) {
-
-
-        harvestMethod = 'Selective Hand-Picking (Leave unripe green clusters)';
-
-        harvestWindow = 'Ripeness-based estimate: Selective pass now; reassess green fruit in 10–14 days';
-
-        processingRoute = 'Washed processing for picked ripe fruit; allow green to mature on bush';
-
-        sugarPotential = 'High in picked ripe fruit; developing in remaining fruit';
-
-        urgencyBadge = 'bg-blue-100 text-blue-900 border-blue-300';
-
-        urgencyLabel = 'Selective Harvest Advised';
-
-
-      } else if (green >= 50 || (red < 35 && red + yellow < 45)) {
-
-
-        harvestMethod = 'Hold Harvesting — Allow Canopy Maturation';
-
-        harvestWindow = 'Ripeness-based estimate: Defer harvest 2–4 weeks; re-evaluate visually';
-
-        processingRoute = 'Not ready for processing';
-
-        sugarPotential = 'Low (Immature sugars, high astringency)';
-
-        urgencyBadge = 'bg-stone-100 text-stone-700 border-stone-300';
-
-        urgencyLabel = 'Wait and Reassess';
-
-
-      } else {
-
-
-        harvestMethod = 'Selective Monitoring / Fly Picking';
-
-        harvestWindow = 'Ripeness-based estimate: Monitor over 7–10 days before full harvest';
-
-        processingRoute = 'Washed or Honey process (segregate turning fruit)';
-
-        sugarPotential = 'Developing (Moderate)';
-
-        urgencyBadge = 'bg-amber-50 text-amber-900 border-amber-300';
-
-        urgencyLabel = 'Turning / Monitoring';
-
-      }
-
-    } else {
-
-
-
-      if (brown > 20) {
-
-        harvestMethod = 'Sanitation Strip Picking & Separation';
-
-        harvestWindow = 'Ripeness-based estimate: Immediate action required';
-
-        processingRoute = 'Natural (Dry) processing — floaters segregated';
-
-        sugarPotential = 'Degrading (Overripe / Dehydrated)';
-
-        urgencyBadge = 'bg-amber-100 text-amber-900 border-amber-300';
-
-        urgencyLabel = 'High Urgency — Overripe Risk';
-
-      } else if (red >= 55) {
-
-        harvestMethod = 'Selective Picking (Prime Crimson Cherries)';
-
-        harvestWindow = 'Ripeness-based estimate: Next 2–5 days for peak quality';
-
-        processingRoute = 'Washed (Wet) processing for premium parchment';
-
-        sugarPotential = 'Optimal (Peak Brix & Mucilage Content)';
-
-        urgencyBadge = 'bg-emerald-100 text-emerald-900 border-emerald-300';
-
-        urgencyLabel = 'Peak Harvest Window';
-
-      } else if ((red + yellow >= 55) && red >= 30) {
-
-        harvestMethod = 'Fly Picking (First Selective Pass)';
-
-        harvestWindow = 'Ripeness-based estimate: Begin pass now; secondary pass in 7–10 days';
-
-        processingRoute = 'Washed or Honey process (segregate turning fruit)';
-
-        sugarPotential = 'High in red fruit, developing in yellow';
-
-        urgencyBadge = 'bg-amber-50 text-amber-900 border-amber-300';
-
-        urgencyLabel = 'Fly Picking Ready';
-
-      } else if (green >= 50) {
-
-        harvestMethod = 'Delay Picking — Allow Maturation';
-
-        harvestWindow = 'Ripeness-based estimate: Hold harvest for 2–4 weeks';
-
-        processingRoute = 'Not ready for processing';
-
-        sugarPotential = 'Low (Immature sugars, high acidity)';
-
-        urgencyBadge = 'bg-stone-100 text-stone-700 border-stone-300';
-
-        urgencyLabel = 'Immature / Hold';
-
-      }
-
-    }
-
-
-
-    const actionableSteps: string[] = [];
-
-    if (isWholePlant) {
-
-      if (brown >= 15) {
-
-        actionableSteps.push('Prioritise stripping overripe cherries immediately to suppress coffee berry borer multiplication.');
-
-        actionableSteps.push('Utilise flotation tanks to separate dried/damaged floaters before pulping.');
-
-      } else if (red >= 70 && green <= 18) {
-
-        actionableSteps.push('Mobilise harvesting labor for broad canopy picking across ready estate blocks.');
-
-        actionableSteps.push('Depulp picked cherries within 6 to 8 hours to maintain washed specialty grade.');
-
-      } else if ((red >= 35 || red + yellow >= 50) && green > 18) {
-
-        actionableSteps.push('Instruct pickers strictly to harvest only crimson ripe cherries and leave green clusters intact.');
-
-        actionableSteps.push('Plan a secondary selective picking pass in 10 to 14 days for the maturing green crop.');
-
-      } else if (green >= 50 || (red < 35 && red + yellow < 45)) {
-
-        actionableSteps.push('Defer harvesting labor deployment; premature strip picking produces astringent beans.');
-
-        actionableSteps.push('Re-survey block with visual checks in 2 to 3 weeks.');
-
-      } else {
-
-        actionableSteps.push('Conduct selective fly picking on outer sun-facing branches as fruit reaches red stage.');
-
-      }
-
-    } else {
-
-      if (red >= 50) {
-
-        actionableSteps.push('Depulp picked cherries within 6 to 8 hours to avoid spontaneous sour fermentation.');
-
-        actionableSteps.push('Calibrate pulper drum clearance to prevent nicking ripe cherries.');
-
-      }
-
-      if (green > 10) {
-
-        actionableSteps.push('Instruct pickers to avoid stripping entire clusters; leave green cherries for subsequent rounds.');
-
-      }
-
-      if (yellow >= 15) {
-
-        actionableSteps.push('Schedule a follow-up selective picking round in 7 to 10 days for turning fruit.');
-
-      }
-
-      if (brown > 5) {
-
-        actionableSteps.push('Utilize water flotation tank to skim off floaters and dried cherries before pulping.');
-
-      }
-
-      if (uncertain > 20) {
-
-        actionableSteps.push('High canopy shadow detected; sample branches from opposite slope side for confirmation.');
-
-      }
-
-      if (actionableSteps.length === 0) {
-
-        actionableSteps.push('Continue routine canopy surveillance as fruit maturation progresses.');
-
-      }
-
-    }
-
-
-
+    const section = sections.find(s=>s.id===item.section_id)
+    const current = section?.latest_analysis
+    const risk = (item.evaluable_dark_brown_pct ?? item.dark_brown_pct) >= 15
+    const yellow = section?.coffee_variety?.toLowerCase().includes('yellow bourbon')
+    const share = yellow ? item.evaluable_yellow_pct ?? item.yellow_pct : item.evaluable_red_pct ?? item.red_pct
+    const advice = risk ? 'Inspect and separate brown fruit' : 'Verify fruit colour on another plant'
     return {
-
-      ripenessScore,
-
-      harvestMethod,
-
-      harvestWindow,
-
-      processingRoute,
-
-      sugarPotential,
-
-      urgencyBadge,
-
-      urgencyLabel,
-
-      actionableSteps
-
-    };
-
-  };
-
-
+      ripenessScore: item.plant_ripeness_score ?? 0,
+      harvestMethod: advice,
+      harvestWindow: section?.workflow_stage || 'Preview only',
+      processingRoute: 'Check sorted fruit quality before selecting a processing route.',
+      urgencyLabel: risk ? 'Overripe risk' : share+'% ripe in photo',
+      urgencyBadge: risk ? 'text-amber-900 bg-amber-50' : 'text-emerald-900 bg-emerald-50',
+      actionableSteps: current ? [
+        'Current section assessment: '+section.harvest_priority+' ('+current.ripe_pct+'% ripe).',
+        'Section photos: '+current.image_count+' of '+current.sample_goal+'. Photo spread: '+current.spread+' percentage points.',
+        'Review the full section assessment before committing labour.'
+      ] : ['Save photos from different plants across the section.']
+    }
+  }
 
   const recommendations = activeDisplayItem ? getExtendedRecommendations(activeDisplayItem) : null;
 
@@ -701,9 +420,9 @@ export const RipenessAnalysis: React.FC = () => {
               return (
                 <div className="mt-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-950 flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    <strong>{activeSec.name} Aggregated Ripeness</strong> ({activeSec.analysis_count} image{activeSec.analysis_count === 1 ? '' : 's'}):{' '}
-                    <strong>{activeSec.latest_analysis.red_pct}%</strong> Ripe ·{' '}
-                    <strong>{activeSec.latest_analysis.yellow_pct}%</strong> Semi-Ripe ·{' '}
+                    <strong>{activeSec.name} Latest assessment</strong> ({activeSec.latest_analysis.image_count} image{activeSec.latest_analysis.image_count === 1 ? '' : 's'}):{' '}
+                    <strong>{activeSec.latest_analysis.ripe_pct}%</strong> Ripe ·{' '}
+                    <strong>{activeSec.latest_analysis.semi_pct}%</strong> Semi-Ripe ·{' '}
                     <strong>{activeSec.latest_analysis.green_pct}%</strong> Unripe ·{' '}
                     <strong>{activeSec.latest_analysis.dark_brown_pct}%</strong> Overripe
                   </span>
@@ -821,8 +540,6 @@ export const RipenessAnalysis: React.FC = () => {
 
             accept="image/jpeg,image/png,image/jpg"
 
-            capture="environment"
-
             multiple
 
             onChange={handleFileChange}
@@ -862,7 +579,7 @@ export const RipenessAnalysis: React.FC = () => {
 
               <div className="font-bold text-sm text-stone-900">
 
-                Tap to Take Photo or Choose Files
+                Choose one or more photos
 
               </div>
 
@@ -882,7 +599,8 @@ export const RipenessAnalysis: React.FC = () => {
 
           ) : (
 
-            <div className="space-y-3">
+            <div className="space-y-3" onDragOver={e => e.preventDefault()} onDrop={handleDropFiles}>
+              <p className="text-sm font-medium">{selectedFiles.length} {selectedFiles.length === 1 ? "photo" : "photos"} selected</p>
 
               {/* Previews Grid */}
 
@@ -940,6 +658,8 @@ export const RipenessAnalysis: React.FC = () => {
 
                   onClick={() => {
 
+                    filePreviews.forEach(url => URL.revokeObjectURL(url));
+                    setPoints([]);
                     setSelectedFiles([]);
 
                     setFilePreviews([]);
@@ -964,6 +684,12 @@ export const RipenessAnalysis: React.FC = () => {
 
 
 
+        {user && selectedFiles.length>0 && selectedSectionId!=='general' && <div className="rounded-xl bg-emerald-50 p-4 space-y-3 text-sm">
+          <strong>Sample across the section</strong>
+          <p>During a season, fresh photos count across uploads until the picking cycle ends. Sample different plants and avoid overlapping photos. Location names are optional.</p>
+          {selectedFiles.map((f,i)=><label key={i} className="block truncate">{i+1}. {f.name}
+            <input maxLength={80} placeholder="Row or landmark (optional)" className="block w-full p-2 rounded-lg border" value={points[i]||''} onChange={e=>setPoints(selectedFiles.map((_,j)=>j===i?e.target.value:points[j]||''))}/></label>)}
+        </div>}
         {/* Expandable Advanced Settings (Confidence Threshold) */}
 
         <div className="border-t border-stone-100 pt-3">
@@ -998,6 +724,7 @@ export const RipenessAnalysis: React.FC = () => {
 
                 <span>Detection Sensitivity</span>
 
+                <div className="flex flex-wrap gap-2">{[25,45,60].map((v,i)=><button key={v} type="button" onClick={()=>setConfidence(v/100)} className="border rounded-lg bg-white p-1 text-xs">{['Sensitive','Balanced','Strict'][i]} {v}%</button>)}</div>
                 <span className="font-mono font-bold text-estate-900">{Math.round(confidence * 100)}%</span>
 
               </div>
@@ -1130,7 +857,7 @@ export const RipenessAnalysis: React.FC = () => {
 
               <h2 className="text-lg font-bold text-stone-900 mt-0.5">
 
-                {activeDisplayItem.maturity_stage || 'Optimal Harvest Window'}
+                {activeDisplayItem.maturity_stage || 'Photo assessment'}
 
               </h2>
 
@@ -1138,6 +865,7 @@ export const RipenessAnalysis: React.FC = () => {
 
 
 
+            {activeDisplayItem.annotated_storage_path&&<button type="button" onClick={()=>showBoxes(!boxes)} className="btn-touch-secondary text-xs px-3 py-2">{boxes?'Show original':'Show detections'}</button>}
             <button
 
               onClick={() => setZoomModalOpen(true)}
@@ -1156,42 +884,31 @@ export const RipenessAnalysis: React.FC = () => {
 
 
 
-          {/* Full Aspect-Ratio Image */}
-
-          <div
-
-            onClick={() => setZoomModalOpen(true)}
-
-            className="relative rounded-2xl overflow-hidden bg-stone-950 border border-stone-200 cursor-pointer group shadow-inner"
-
-          >
-
-            {activeDisplayItem.analysis_mode !== 'whole_plant' && activeDisplayItem.annotated_storage_path ? (
-
-              <img
-
-                src={`/${activeDisplayItem.annotated_storage_path}`}
-
-                alt="Detected Cherries"
-
-                className="w-full h-auto max-h-[550px] object-contain mx-auto"
-
-              />
-
-            ) : (
-
-              <img
-
-                src={`/${activeDisplayItem.storage_path}`}
-
-                alt="Coffee Plant"
-
-                className="w-full h-auto max-h-[550px] object-contain mx-auto"
-
-              />
-
-            )}
-
+          {boxes && !!activeDisplayItem.detections?.length && (
+            <div className="flex flex-wrap gap-3 items-center text-xs">
+              <label>Show boxes for <select className="rounded-lg border p-2" value={fruitClass} onChange={e=>setFruitClass(e.target.value)}>
+                <option value="all">All detections</option>
+                {['Brown','Green','Uncertain','Red','Yellow'].map((x,i)=><option value={i} key={x}>{x}</option>)}
+              </select></label>
+              <label><input type="checkbox" checked={labels} onChange={e=>showLabels(e.target.checked)}/> Show confidence labels</label>
+              <span>Display only. Counts stay unchanged.</span>
+            </div>
+          )}
+          <div onClick={() => setZoomModalOpen(true)}
+            className="relative text-center rounded-2xl overflow-hidden bg-stone-950 border border-stone-200 cursor-pointer group shadow-inner">
+            <div className="relative inline-block align-middle max-w-full">
+              <img src={`/${activeDisplayItem.storage_path}`} alt="Coffee plant" className="max-w-full w-auto h-auto max-h-[550px]" />
+              {boxes && activeDisplayItem.detections?.map((d,i)=>{
+                if(fruitClass!=='all' && Number(fruitClass)!==d.class_id)return null
+                const [x,y,w,h]=d.bbox
+                const color=['#cb8b55','#75eb84','#38d9ff','#ff4959','#ffdc43'][d.class_id]
+                const text=['Brown','Green','Unsure','Red','Yellow'][d.class_id]+' '+Math.round(d.confidence*100)+'%'
+                return <span key={i} title={text} className="absolute border text-left hover:z-20 hover:border-2"
+                  style={{borderColor:color,left:(x-w/2)*100+'%',top:(y-h/2)*100+'%',width:w*100+'%',height:h*100+'%'}}>
+                  {labels&&<span className="absolute top-0 left-0 text-[10px] text-black whitespace-nowrap px-1" style={{backgroundColor:color}}>{text}</span>}
+                </span>
+              })}
+            </div>
             <div className="absolute bottom-2.5 right-2.5 bg-black/75 backdrop-blur-md text-white text-[11px] px-2.5 py-1 rounded-lg font-mono flex items-center gap-1.5">
 
               <ZoomIn size={12} /> {activeDisplayItem.analysis_mode === 'whole_plant' ? 'Clean View (Boxes Suppressed) • Tap to zoom' : 'Tap to zoom'}
@@ -1266,13 +983,13 @@ export const RipenessAnalysis: React.FC = () => {
 
                     {activeDisplayItem.red_pct > 0 && (
 
-                      <div style={{ width: `${activeDisplayItem.red_pct}%` }} className="bg-rose-500 h-full" title={`Ripe (Red): ${activeDisplayItem.red_pct}%`} />
+                      <div style={{ width: `${activeDisplayItem.red_pct}%` }} className="bg-rose-500 h-full" title={`Red fruit: ${activeDisplayItem.red_pct}%`} />
 
                     )}
 
                     {activeDisplayItem.yellow_pct > 0 && (
 
-                      <div style={{ width: `${activeDisplayItem.yellow_pct}%` }} className="bg-amber-400 h-full" title={`Semi-Ripe (Yellow): ${activeDisplayItem.yellow_pct}%`} />
+                      <div style={{ width: `${activeDisplayItem.yellow_pct}%` }} className="bg-amber-400 h-full" title={`Yellow fruit: ${activeDisplayItem.yellow_pct}%`} />
 
                     )}
 
@@ -1298,7 +1015,7 @@ export const RipenessAnalysis: React.FC = () => {
 
                   <div className="flex flex-wrap justify-between text-[11px] text-stone-600 font-medium pt-0.5 gap-2">
 
-                    <span className="text-rose-700">● Ripe (Red): <strong>{activeDisplayItem.evaluable_red_pct ?? activeDisplayItem.red_pct}%</strong></span>
+                    <span className="text-rose-700">● Red fruit: <strong>{activeDisplayItem.evaluable_red_pct ?? activeDisplayItem.red_pct}%</strong></span>
 
                     <span className="text-amber-700">● Semi (Yellow): <strong>{activeDisplayItem.evaluable_yellow_pct ?? activeDisplayItem.yellow_pct}%</strong></span>
 
@@ -1522,7 +1239,7 @@ export const RipenessAnalysis: React.FC = () => {
 
                   <div className="flex items-center gap-3 text-stone-700 flex-wrap text-[11px]">
 
-                    <span className="text-rose-700 font-semibold">Ripe Red: {activeDisplayItem.evaluable_red_pct ?? activeDisplayItem.red_pct}%</span>
+                    <span className="text-rose-700 font-semibold">Red: {activeDisplayItem.evaluable_red_pct ?? activeDisplayItem.red_pct}%</span>
 
                     <span className="text-amber-700 font-semibold">Semi Yellow: {activeDisplayItem.evaluable_yellow_pct ?? activeDisplayItem.yellow_pct}%</span>
 
@@ -1554,7 +1271,7 @@ export const RipenessAnalysis: React.FC = () => {
 
                   <Calendar size={13} className="text-estate-700" />
 
-                  Target Harvest Window
+                  Current section status
 
                 </div>
 
@@ -1594,7 +1311,7 @@ export const RipenessAnalysis: React.FC = () => {
 
                   <Droplets size={13} className="text-estate-700" />
 
-                  Processing Route
+                  Processing check
 
                 </div>
 
@@ -1926,7 +1643,7 @@ export const RipenessAnalysis: React.FC = () => {
 
             <img
 
-              src={`/${activeDisplayItem.annotated_storage_path || activeDisplayItem.storage_path}`}
+              src={`/${(boxes && activeDisplayItem.annotated_storage_path) || activeDisplayItem.storage_path}`}
 
               alt="Zoomed Prediction"
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ScanEye,
-  ShieldCheck,
+  CalendarDays,
   ChevronRight,
   ChevronLeft,
   Sparkles,
@@ -56,18 +56,6 @@ export const Layout: React.FC = () => {
     }
   };
 
-  const handleSeedData = async () => {
-    try {
-      setLoadingSeed(true);
-      await api.seedSampleData();
-      window.location.reload();
-    } catch (err: any) {
-      alert(`Could not load sample records: ${err.message}`);
-    } finally {
-      setLoadingSeed(false);
-    }
-  };
-
   const openAuth = (mode: 'login' | 'register') => {
     setAuthModalMode(mode);
     setAuthModalOpen(true);
@@ -75,6 +63,7 @@ export const Layout: React.FC = () => {
 
   const navItems = [
     { label: 'Dashboard', path: '/', altPath: '/dashboard', icon: LayoutDashboard, description: 'Estate Overview' },
+    { label: 'Season Book', path: '/seasons', altPath: '/seasons', icon: CalendarDays, description: 'Plans, Wages & Dispatch' },
     { label: 'Estate & Sections', path: '/estate', altPath: '/estate', icon: Trees, description: 'Blocks & Freshness' },
     { label: 'Ripeness Analysis', path: '/analysis', altPath: '/analysis', icon: ScanEye, description: 'Cherry Detection' },
     { label: 'Ripeness Analytics', path: '/analytics', altPath: '/analytics', icon: BarChart3, description: 'Weighted Metrics' },
@@ -82,7 +71,6 @@ export const Layout: React.FC = () => {
     { label: 'Harvest Operations', path: '/harvest', altPath: '/harvest', icon: Wheat, description: 'Active Picking & Logs' },
     { label: 'Worker Management', path: '/workers', altPath: '/workers', icon: Users, description: 'Roster & Attendance' },
     { label: 'Reports & History', path: '/reports', altPath: '/reports', icon: FileSpreadsheet, description: 'Logs & CSV Export' },
-    { label: 'Model Status', path: '/status', altPath: '/settings', icon: ShieldCheck, description: 'Faster R-CNN Health' },
     { label: 'Settings', path: '/app-settings', altPath: '/app-settings', icon: Settings, description: 'Freshness & Thresholds' },
   ];
 
@@ -109,7 +97,7 @@ export const Layout: React.FC = () => {
               <div>
                 <h1 className="font-bold text-sm tracking-tight text-white leading-tight">Coffee Estate AI</h1>
                 <p className="text-[11px] text-estate-400">
-                  Harvest & Ripeness System
+                  Harvest Lifecycle Management
                 </p>
               </div>
             </div>
@@ -213,19 +201,6 @@ export const Layout: React.FC = () => {
           })}
         </nav>
 
-        {/* Desktop Footer */}
-        {!collapsed && (
-          <div className="p-4 border-t border-estate-900/80 bg-estate-950/60 text-xs text-estate-300 space-y-2">
-            <button
-              onClick={handleSeedData}
-              disabled={loadingSeed}
-              className="w-full py-1.5 px-2 bg-estate-900/90 hover:bg-estate-800 text-estate-200 rounded-lg text-[11px] font-medium transition-colors flex items-center justify-center gap-1.5 border border-estate-800"
-            >
-              <Sparkles size={12} className="text-amber-400" />
-              {loadingSeed ? 'Loading...' : 'Reset Demo Records'}
-            </button>
-          </div>
-        )}
       </aside>
 
       {/* ================= MAIN CONTENT AREA ================= */}
@@ -237,7 +212,7 @@ export const Layout: React.FC = () => {
             <div>
               <h1 className="text-sm font-bold text-stone-900 tracking-tight leading-tight">Coffee Estate AI</h1>
               <p className="text-[11px] text-stone-500">
-                Harvest & Ripeness System
+                Harvest Lifecycle Management
               </p>
             </div>
           </div>

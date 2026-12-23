@@ -1,4 +1,6 @@
 import csv
+from app.services.season import active_season, local_day, roster, check_start, lock_estate
+from app.models.season import SeasonEntry, Season
 import io
 from datetime import datetime, date
 from typing import Optional
@@ -101,12 +103,19 @@ def create_operation(
     db: Session = Depends(get_db),
 ):
     estate = _get_user_estate(db, current_user)
+    lock_estate(db, estate.id)
     section = db.query(Section).filter(
         Section.id == req.section_id,
         Section.estate_id == estate.id,
     ).first()
     if not section:
         raise HTTPException(status_code=404, detail="Section not found in your estate.")
+
+    season = active_season(db,estate.id)
+    if not season and db.query(Season).filter_by(estate_id=estate.id).first():
+        raise HTTPException(409, "Open the next season before creating a picking cycle.")
+    if season and section.id in season.finished:
+        raise HTTPException(409,"Reopen this section in the season first.")
 
     # Prevent concurrent active operation on the same section
     active_existing = db.query(HarvestOperation).filter(
@@ -143,6 +152,10 @@ def create_operation(
             detail=f"Cannot start harvesting for {section.name}: 0 workers assigned. Confirm labour allocation first or enable manual override.",
         )
 
+    if req.start_immediately and not req.manual_override and not roster(db,estate.id,section.id,date.today())["present"]:
+        raise HTTPException(400,"Assign at least one available picker before starting.")
+    if req.start_immediately:
+        check_start(db,estate,section,req.manual_override,req.notes)
     init_status = "in_progress" if req.start_immediately else ("ready_to_start" if assigned_workers else "not_started")
     try:
         op = HarvestOperation(
@@ -185,12 +198,22 @@ def update_operation_status(
     db: Session = Depends(get_db),
 ):
     estate = _get_user_estate(db, current_user)
+    lock_estate(db, estate.id)
     op = db.query(HarvestOperation).filter(
         HarvestOperation.id == operation_id,
         HarvestOperation.estate_id == estate.id,
     ).first()
     if not op:
         raise HTTPException(status_code=404, detail="Harvest operation not found.")
+    transitions = {"not_started":{"in_progress"}, "ready_to_start":{"in_progress"},
+                   "in_progress":{"paused","completed"}, "paused":{"in_progress","completed","ready_to_start"}}
+    if req.status == "withdrawn" and op.status in ("ready_to_start","not_started") and not op.start_date and not op.daily_logs:
+        # A saved target can be withdrawn before work starts.
+        db.delete(op)
+        db.commit()
+        return {"id":operation_id,"status":"withdrawn"}
+    if req.status not in transitions.get(op.status,set()):
+        raise HTTPException(409, "This change is unavailable for the current picking status.")
     if req.status not in VALID_STATUSES:
         raise HTTPException(status_code=400, detail=f"Invalid status '{req.status}'.")
 
@@ -198,10 +221,13 @@ def update_operation_status(
 
     try:
         if req.status == "in_progress":
+            check_start(db,estate,section,req.manual_override,req.notes)
             assigned_cnt = db.query(Worker).filter(
                 Worker.current_section_id == op.section_id,
                 Worker.employment_status == "active",
             ).count()
+            if not req.manual_override and not roster(db,estate.id,op.section_id,date.today())["present"]:
+                raise HTTPException(400,"Assign at least one available picker before starting.")
             if assigned_cnt == 0 and not req.manual_override:
                 raise HTTPException(
                     status_code=400,
@@ -257,7 +283,7 @@ def update_operation_status(
 
         op.status = req.status
         if req.notes:
-            op.notes = req.notes
+            op.notes = "\n".join(filter(None,[op.notes,req.notes]))
         db.commit()
         db.refresh(op)
     except HTTPException:
@@ -278,6 +304,7 @@ def add_daily_harvest_log(
     db: Session = Depends(get_db),
 ):
     estate = _get_user_estate(db, current_user)
+    lock_estate(db, estate.id)
     op = db.query(HarvestOperation).filter(
         HarvestOperation.id == operation_id,
         HarvestOperation.estate_id == estate.id,
@@ -285,6 +312,19 @@ def add_daily_harvest_log(
     if not op:
         raise HTTPException(status_code=404, detail="Harvest operation not found.")
 
+    day = req.log_date or date.today()
+    season = active_season(db,estate.id)
+    if op.status!="in_progress" or day>date.today() or (season and day<local_day(season.opened)):
+        raise HTTPException(409,"Log picking during an active operation on a valid work date.")
+    if season and op.start_date and day < local_day(op.start_date):
+        raise HTTPException(409, "This date precedes the start of picking.")
+    if db.query(HarvestDailyLog).filter_by(operation_id=op.id,log_date=day).first():
+        raise HTTPException(409,"A daily log already exists for this cycle and date.")
+    crew = roster(db,estate.id,op.section_id,day)
+    if req.quantity_kg and not req.workers_present:
+        raise HTTPException(409,"Specify who picked this harvest.")
+    if (crew["present"],crew["absent"])!=(req.workers_present,req.workers_absent) and not (req.notes or "").strip():
+        raise HTTPException(409,"Explain the difference from the roster in the log notes.")
     try:
         log = HarvestDailyLog(
             operation_id=op.id,
@@ -393,11 +433,13 @@ def export_daily_logs_csv(
 @router.delete("/logs/{log_id}")
 def delete_daily_harvest_log(
     log_id: int,
+    reason: str = "",
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Delete an erroneous daily harvest log and recalculate operation totals."""
     estate = _get_user_estate(db, current_user)
+    lock_estate(db, estate.id)
     log = db.query(HarvestDailyLog).filter(
         HarvestDailyLog.id == log_id,
         HarvestDailyLog.estate_id == estate.id,
@@ -406,6 +448,19 @@ def delete_daily_harvest_log(
         raise HTTPException(status_code=404, detail="Harvest log not found.")
 
     op = db.query(HarvestOperation).filter(HarvestOperation.id == log.operation_id).first()
+    if op.status=="completed":
+        raise HTTPException(409,"Completed picking logs are locked.")
+    season = active_season(db,estate.id)
+    if season:
+        for entry in db.query(SeasonEntry).filter_by(season_id=season.id,section_id=op.section_id,day=log.log_date):
+            if not entry.data.get("void") and entry.kind in ("lot","ticket"):
+                raise HTTPException(409,"Correct linked lots and wage tickets first.")
+    if season:
+        if not reason.strip():
+            raise HTTPException(409,"Enter the reason for correcting this harvest log.")
+        db.add(SeasonEntry(season_id=season.id,section_id=op.section_id,day=log.log_date,
+            kind="correction",data=dict(name=f"Reversed log #{log.id}",kg=log.quantity_kg,
+                notes=reason,original_notes=log.notes,people=log.workers_present,hours=log.working_hours)))
     try:
         db.delete(log)
         db.flush()

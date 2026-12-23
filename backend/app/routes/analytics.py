@@ -65,7 +65,7 @@ def get_filtered_reports(
             "green_pct": sh["evaluable_green_pct"],
             "dark_brown_pct": sh["evaluable_dark_brown_pct"],
             "low_visibility_pct": a.low_visibility_pct,
-            "plant_ripeness_score": sh["plant_ripeness_score"],
+            "plant_ripeness_score": a.plant_ripeness_score,
             "maturity_stage": a.maturity_stage,
             "model_version": a.model_version,
             "inference_time_ms": a.inference_time_ms,

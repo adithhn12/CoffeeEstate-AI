@@ -177,6 +177,10 @@ def delete_worker(
     if not worker:
         raise HTTPException(status_code=404, detail="Worker not found")
 
+    from app.models.season import SeasonEntry, Season
+    tickets = db.query(SeasonEntry).join(Season).filter(Season.estate_id==estate.id,SeasonEntry.kind=="ticket")
+    if any(worker.id in row.data["worker_ids"] for row in tickets):
+        raise HTTPException(409,"This worker has picking records. Mark them inactive to preserve the ledger.")
     db.delete(worker)
     db.commit()
     _sync_section_worker_counts(db, estate.id)
@@ -238,6 +242,10 @@ def assign_worker(
         sec = db.query(Section).filter(Section.id == req.section_id, Section.estate_id == estate.id).first()
         if not sec:
             raise HTTPException(status_code=404, detail="Section not found in your estate.")
+        from app.services.season import active_season
+        season = active_season(db,estate.id)
+        if season and sec.id in season.finished:
+            raise HTTPException(409,"Reopen this section before assigning workers.")
         sec_name = sec.name
 
     worker.current_section_id = req.section_id

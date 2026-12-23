@@ -76,11 +76,11 @@ class TestMultiImageSectionAggregation(unittest.TestCase):
         )
         self.assertEqual(up2.status_code, 200, up2.text)
 
-        # 2. Verify all 3 analyses are preserved separately & aggregated average matches pooled counts
+        # 2. Verify all 3 analyses are preserved separately & only the latest batch drives current readiness
         det_a = self.client.get(f"/api/estates/sections/{sec_a['id']}", headers=hdr).json()
         self.assertEqual(len(det_a["history"]), 3)
         self.assertEqual(det_a["section"]["analysis_count"], 3)
-        self.assertEqual(det_a["section"]["latest_analysis"]["image_count"], 3)
+        self.assertEqual(det_a["section"]["latest_analysis"]["image_count"], 1)
 
         # Check Section B is still Not Analysed (cross-section isolation)
         det_b = self.client.get(f"/api/estates/sections/{sec_b['id']}", headers=hdr).json()
@@ -109,8 +109,8 @@ class TestMultiImageSectionAggregation(unittest.TestCase):
 
         det_a_after = self.client.get(f"/api/estates/sections/{sec_a['id']}", headers=hdr).json()
         self.assertEqual(len(det_a_after["history"]), 2)
-        self.assertEqual(det_a_after["section"]["latest_analysis"]["image_count"], 2)
-        self.assertLess(det_a_after["section"]["latest_analysis"]["total_cherries"], total_before)
+        self.assertEqual(det_a_after["section"]["latest_analysis"]["image_count"], 1)
+        self.assertEqual(det_a_after["section"]["latest_analysis"]["total_cherries"], total_before)
 
         # 4. Cross-user isolation: another user cannot delete remaining analysis
         reg2 = self.client.post("/api/auth/register", json={

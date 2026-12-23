@@ -73,8 +73,8 @@ export const SectionDetails: React.FC = () => {
     .reverse()
     .map((h) => ({
       date: new Date(h.analyzed_at).toLocaleDateString(),
-      Ripe: h.red_pct,
-      'Semi-Ripe': h.yellow_pct,
+      Ripe: section.coffee_variety?.toLowerCase().includes("yellow bourbon") ? h.yellow_pct : h.red_pct,
+      'Semi-Ripe': section.coffee_variety?.toLowerCase().includes('yellow bourbon') ? h.red_pct : h.yellow_pct,
       Unripe: h.green_pct,
       Overripe: h.dark_brown_pct,
     }));
@@ -141,20 +141,27 @@ export const SectionDetails: React.FC = () => {
         </div>
       </div>
 
-      {/* Aggregated Section Ripeness */}
+      {/* Latest assessment */}
       {la && (
         <div className="card-mobile space-y-3">
           <h2 className="font-bold text-stone-900 text-sm">
-            Aggregated Section Ripeness ({la.image_count || section.analysis_count} valid image{(la.image_count || section.analysis_count) === 1 ? '' : 's'} · Updated {new Date(la.analyzed_at).toLocaleString()})
+            Latest assessment ({la.image_count || section.analysis_count} valid image{(la.image_count || section.analysis_count) === 1 ? '' : 's'} · Updated {new Date(la.analyzed_at).toLocaleString()})
           </h2>
+          <div className="text-sm bg-emerald-50 rounded-xl p-4 space-y-2">
+            <strong>{section.harvest_priority} / {la.ripe_pct}% ripe</strong>
+            <p>{la.image_count} photos assessed. Suggested minimum of {la.sample_goal}. Difference between highest and lowest photo ripeness: {la.spread} percentage points.</p>
+            {la.locations?.length>0 && <p>{la.locations.join(', ')}</p>}
+            {section.next_check && <p>Next field check {section.next_check}</p>}
+            <Link to={'/analysis?sectionId='+section.id} className="font-semibold underline">Take a new sample</Link>
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-200">
-              <span className="text-rose-800 font-semibold block">Ripe (Red)</span>
+              <span className="text-rose-800 font-semibold block">Red fruit</span>
               <span className="text-xl font-bold text-rose-900">{la.red_pct}%</span>
               <span className="text-[11px] text-rose-700 block">{la.red_count} cherries</span>
             </div>
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
-              <span className="text-amber-800 font-semibold block">Semi-Ripe (Yellow)</span>
+              <span className="text-amber-800 font-semibold block">Yellow fruit</span>
               <span className="text-xl font-bold text-amber-900">{la.yellow_pct}%</span>
               <span className="text-[11px] text-amber-700 block">{la.yellow_count} cherries</span>
             </div>

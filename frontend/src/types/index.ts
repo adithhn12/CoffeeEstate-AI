@@ -139,6 +139,11 @@ export interface HealthStatus {
 }
 
 export interface SectionLatestAnalysis {
+  ripe_pct: number;
+  semi_pct: number;
+  spread: number;
+  sample_goal: number;
+  locations: string[];
   id: number;
   image_count?: number;
   analyzed_at: string;
@@ -163,6 +168,8 @@ export interface SectionLatestAnalysis {
 }
 
 export interface SectionInfo {
+  next_check?: string;
+  finished?: boolean;
   id: number;
   estate_id: number;
   name: string;

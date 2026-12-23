@@ -1,3 +1,4 @@
+import { Today } from './Seasons';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -165,6 +166,7 @@ export const Dashboard: React.FC = () => {
         </div>
       </div>
 
+      <Today sections={sections} />
       {/* Daily Ripeness Monitoring Reminders (only non-harvesting Monitoring sections) */}
       {monitoringDueSections.length > 0 && (
         <div className="p-4 bg-sky-50 border border-sky-200 rounded-2xl space-y-2.5 text-xs text-sky-950">
@@ -173,7 +175,7 @@ export const Dashboard: React.FC = () => {
             <span>Daily Ripeness Monitoring Due ({monitoringDueSections.length} section{monitoringDueSections.length > 1 ? 's' : ''})</span>
           </div>
           <p className="text-sky-900">
-            End-of-day check: upload fresh images for non-harvesting sections in Monitoring status to track day-to-day ripeness without estimating by time.
+            These sections are due for new field samples.
           </p>
           <div className="flex flex-wrap gap-2">
             {monitoringDueSections.map((sec) => (
@@ -183,7 +185,7 @@ export const Dashboard: React.FC = () => {
                 className="px-3 py-1.5 bg-white hover:bg-sky-100 border border-sky-300 rounded-lg font-semibold text-sky-900 flex items-center gap-1.5"
               >
                 <ScanEye size={13} />
-                {sec.name} ({sec.latest_analysis ? `${sec.latest_analysis.red_pct}% ripe · Last ${sec.last_analysis_date}` : 'Not analysed'})
+                {sec.name} ({sec.latest_analysis ? `${sec.latest_analysis.ripe_pct}% ripe · Last ${sec.last_analysis_date}` : 'Not analysed'})
               </Link>
             ))}
           </div>
@@ -299,7 +301,7 @@ export const Dashboard: React.FC = () => {
                       {sec.area_acres ? `${sec.area_acres} ac` : 'Unspecified'}
                     </td>
                     <td className="py-2.5 pr-3 font-semibold text-rose-700 whitespace-nowrap">
-                      {sec.latest_analysis ? `${sec.latest_analysis.red_pct}%` : '—'}
+                      {sec.latest_analysis ? `${sec.latest_analysis.ripe_pct}%` : '—'}
                     </td>
                     <td className="py-2.5 pr-3 text-stone-700">
                       {sec.workflow_stage || sec.harvest_priority}
@@ -353,7 +355,7 @@ export const Dashboard: React.FC = () => {
                 <div key={item.id} className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-xs">
                   <div className="flex items-center justify-between font-semibold text-stone-900">
                     <span className="truncate max-w-[160px]">{item.original_filename}</span>
-                    <span className="text-rose-700">{item.evaluable_red_pct ?? item.red_pct}% ripe</span>
+                    <span className="text-rose-700">{item.evaluable_red_pct ?? item.red_pct}% red</span>
                   </div>
                   <div className="flex items-center justify-between text-[11px] text-stone-500 mt-1">
                     <span>{item.total_cherries} cherries · {item.analysis_mode}</span>

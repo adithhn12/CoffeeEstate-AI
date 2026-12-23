@@ -396,11 +396,11 @@ export const EstateSections: React.FC = () => {
               <div className="grid grid-cols-4 gap-2 p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-center text-xs">
                 <div>
                   <span className="text-[10px] text-stone-500 block">Ripe</span>
-                  <span className="font-bold text-rose-700">{sec.latest_analysis.red_pct}%</span>
+                  <span className="font-bold text-rose-700">{sec.latest_analysis.ripe_pct}%</span>
                 </div>
                 <div>
                   <span className="text-[10px] text-stone-500 block">Semi-Ripe</span>
-                  <span className="font-bold text-amber-600">{sec.latest_analysis.yellow_pct}%</span>
+                  <span className="font-bold text-amber-600">{sec.latest_analysis.semi_pct}%</span>
                 </div>
                 <div>
                   <span className="text-[10px] text-stone-500 block">Unripe</span>

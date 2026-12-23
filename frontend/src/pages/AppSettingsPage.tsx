@@ -58,6 +58,7 @@ export const AppSettingsPage: React.FC = () => {
         <h1 className="text-2xl font-bold text-stone-900 flex items-center gap-2">
           <SettingsIcon className="text-emerald-700" size={24} /> Estate & Analysis Settings
         </h1>
+          <a href="/status" className="text-sm font-semibold text-emerald-800 underline">System information and model status</a>
         <p className="text-xs text-stone-600 mt-1">
           Configure dynamic section freshness thresholds and default Faster R-CNN inference parameters.
         </p>

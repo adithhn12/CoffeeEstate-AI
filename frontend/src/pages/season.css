@@ -1,0 +1,105 @@
+.season {
+  color: #20382e;
+  font-size: 14px;
+}
+.season h2 {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.season .sheet {
+  background: white;
+  padding: clamp(16px, 3vw, 30px);
+  border: 1px solid #e7e5df;
+  border-radius: 20px;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.season p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #646961;
+  overflow-wrap: anywhere;
+}
+.season form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  align-items: end;
+  gap: 16px;
+  background: #f6f8f4;
+  padding: 18px;
+  border-radius: 16px;
+}
+.season label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 0;
+}
+.season input,
+.season select,
+.season button {
+  font-size: 13px;
+  background: white;
+  padding: 10px 12px;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 10px;
+  border: 1px solid #ced9d1;
+  color: #184137;
+}
+.season button {
+  cursor: pointer;
+  font-weight: 600;
+}
+.season button:hover {
+  border-color: #35644e;
+  background: #eef5ed;
+}
+.season button.solid {
+  color: white;
+  background: #174839;
+  border-color: #174839;
+}
+.season button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.season .entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid #e7ede7;
+  overflow-wrap: anywhere;
+}
+.season .entry > :first-child {
+  flex: 1 1 240px;
+}
+.season a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media print {
+  aside,
+  nav,
+  header,
+  .season button {
+    display: none !important;
+  }
+}
+
+.season .bg-estate-950 h2 {
+  color: white;
+}
+.season progress::-webkit-progress-bar {
+  background: #36574b;
+  border-radius: 20px;
+}
+.season progress::-webkit-progress-value {
+  background: #f9c763;
+  border-radius: 20px;
+}

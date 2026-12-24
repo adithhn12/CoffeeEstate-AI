@@ -1,5 +1,5 @@
 """
-Automated Test Runner for Coffee Estate AI Backend
+Automated Test Runner for TherizoAI Backend
 Run smoke and integration tests under the isolated pytest configuration.
 """
 

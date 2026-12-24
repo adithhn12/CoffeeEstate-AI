@@ -426,7 +426,7 @@ def export_daily_logs_csv(
     return StreamingResponse(
         iter([buf.getvalue()]),
         media_type="text/csv",
-        headers={"Content-Disposition": "attachment; filename=coffee_estate_harvest_logs.csv"},
+        headers={"Content-Disposition": "attachment; filename=therizoai_harvest_logs.csv"},
     )
 
 

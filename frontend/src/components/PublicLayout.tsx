@@ -55,7 +55,7 @@ export const PublicLayout: React.FC = () => {
             <BrandLogo size={34} />
             <div className="leading-tight">
               <span className="font-bold text-base tracking-tight text-stone-950 block">
-                Coffee Estate AI
+                TherizoAI
               </span>
               <span className="text-[11px] font-medium text-estate-800 block">
                 Ripeness Vision
@@ -207,7 +207,7 @@ export const PublicLayout: React.FC = () => {
               <Link to="/" className="inline-flex items-center gap-2.5">
                 <BrandLogo size={32} />
                 <span className="font-bold text-sm tracking-tight text-stone-950">
-                  Coffee Estate AI
+                  TherizoAI
                 </span>
               </Link>
               <p className="text-xs leading-relaxed text-stone-600 max-w-xs">
@@ -288,7 +288,7 @@ export const PublicLayout: React.FC = () => {
           </div>
 
           <div className="mt-8 pt-6 border-t border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-stone-500">
-            <span>&copy; {new Date().getFullYear()} Coffee Estate AI. All rights reserved.</span>
+            <span>&copy; {new Date().getFullYear()} TherizoAI. All rights reserved.</span>
             <span>Public guest mode supports branch ripeness scans without an account.</span>
           </div>
         </div>

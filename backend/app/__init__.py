@@ -1,1 +1,1 @@
-# Coffee Estate AI Backend Package
+# TherizoAI Backend Package

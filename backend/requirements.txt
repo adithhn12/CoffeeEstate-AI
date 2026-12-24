@@ -1,4 +1,4 @@
-# Coffee Estate AI — Backend Dependencies
+# TherizoAI — Backend Dependencies
 # Python 3.10+ compatible (tested on Python 3.12.10)
 
 # Web Framework & Server

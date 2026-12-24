@@ -1,7 +1,7 @@
 """
 Comprehensive Model Accuracy, Evaluation & Performance Audit
 ============================================================
-Read-only audit of Coffee Estate AI (Faster R-CNN ResNet50-FPN primary model)
+Read-only audit of TherizoAI (Faster R-CNN ResNet50-FPN primary model)
 using the held-out 20% validation split (1,667 images, seed=42).
 
 Outputs saved to evaluation/:
@@ -734,7 +734,7 @@ def plot_robustness(rob_res: Dict[str, Any], out_path: Path):
 
 def main():
     print("=" * 72)
-    print("  COFFEE ESTATE AI — COMPREHENSIVE MODEL AUDIT & BENCHMARK")
+    print("  THERIZOAI — COMPREHENSIVE MODEL AUDIT & BENCHMARK")
     print("=" * 72)
 
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")

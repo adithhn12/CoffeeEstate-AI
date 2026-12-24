@@ -1,4 +1,4 @@
-# CoffeeEstateAI harvest season guide
+# TherizoAI harvest season guide
 
 Start the API on port 8001 and the frontend on 5173 as described in the README. New tables are created during API startup. Keep a backup of your estate database and uploads before upgrading. Existing records remain in history. Opening a season starts a new reporting period without retroactively assigning previous operations or photos. The server's local date defines the estate workday. Set the host timezone to the estate timezone.
 

@@ -94,7 +94,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <BrandLogo size={40} />
           <div>
             <h2 className="text-xl font-bold tracking-tight text-stone-950">
-              {isLoginMode ? 'Sign In to Coffee Estate AI' : 'Register Account & Estate'}
+              {isLoginMode ? 'Sign In to TherizoAI' : 'Register Account & Estate'}
             </h2>
             <p className="text-xs text-stone-500">
               {isLoginMode

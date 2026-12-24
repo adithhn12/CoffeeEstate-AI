@@ -95,7 +95,7 @@ export const Layout: React.FC = () => {
             <div className="flex items-center gap-2.5">
               <BrandLogo size={36} variant="light" />
               <div>
-                <h1 className="font-bold text-sm tracking-tight text-white leading-tight">Coffee Estate AI</h1>
+                <h1 className="font-bold text-sm tracking-tight text-white leading-tight">TherizoAI</h1>
                 <p className="text-[11px] text-estate-400">
                   Harvest Lifecycle Management
                 </p>
@@ -210,7 +210,7 @@ export const Layout: React.FC = () => {
           <div className="flex items-center gap-2.5">
             <BrandLogo size={32} />
             <div>
-              <h1 className="text-sm font-bold text-stone-900 tracking-tight leading-tight">Coffee Estate AI</h1>
+              <h1 className="text-sm font-bold text-stone-900 tracking-tight leading-tight">TherizoAI</h1>
               <p className="text-[11px] text-stone-500">
                 Harvest Lifecycle Management
               </p>

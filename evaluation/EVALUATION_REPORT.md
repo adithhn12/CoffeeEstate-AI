@@ -1,4 +1,4 @@
-# Coffee Estate AI — Model Accuracy, Evaluation & Performance Audit Report
+# TherizoAI — Model Accuracy, Evaluation & Performance Audit Report
 
 **Audit Date:** 2026-12-02  
 **Evaluated Hardware:** NVIDIA GeForce RTX 4060 Laptop GPU (8 GB VRAM), 16-core CPU, 15.82 GB System RAM  

@@ -24,6 +24,6 @@ def health_check(db: Session = Depends(get_db)):
         "model_status": model_info["status_label"],
         "device": model_info["device"],
         "cuda_available": model_info["cuda_available"],
-        "app_name": "Coffee Estate AI",
+        "app_name": "TherizoAI",
         "version": "1.0.0"
     }

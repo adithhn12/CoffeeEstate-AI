@@ -66,7 +66,7 @@ export const Dashboard: React.FC = () => {
                 <Sparkles size={14} /> Faster R-CNN ResNet50-FPN Powered
               </span>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                Coffee Estate AI — Harvest & Ripeness Management
+                TherizoAI — Harvest & Ripeness Management
               </h1>
               <p className="text-sm text-estate-200 leading-relaxed">
                 Register your coffee estate to manage sections, track cherry ripeness progression over time,

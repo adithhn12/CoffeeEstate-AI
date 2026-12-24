@@ -40,7 +40,7 @@ if demo_mode:
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
-    description="Coffee Estate AI — Cherry Ripeness Analysis and AI Model Status"
+    description="TherizoAI — Cherry Ripeness Analysis and AI Model Status"
 )
 
 # CORS configuration

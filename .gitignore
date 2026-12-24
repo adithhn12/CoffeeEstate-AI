@@ -51,6 +51,7 @@ pnpm-debug.log*
 *.db-wal
 *.db-shm
 coffee_estate.db
+therizo.db
 
 # Large Datasets & Archives (>100MB GitHub reject limit)
 datasets/

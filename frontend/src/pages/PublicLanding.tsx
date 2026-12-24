@@ -221,7 +221,7 @@ export const PublicLanding: React.FC = () => {
 
           <div className="space-y-3">
             <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight text-stone-950 leading-[1.12]">
-              CoffeeEstateAI — An AI-Driven Coffee Harvest Lifecycle Management and Labour Optimisation System
+              TherizoAI — An AI-Driven Coffee Harvest Lifecycle Management and Labour Optimisation System
             </h1>
             <p className="text-base sm:text-[17px] text-stone-600 leading-relaxed max-w-xl">
               Sample each section, plan picking crews and track every harvest from the first photograph to the final dispatch.

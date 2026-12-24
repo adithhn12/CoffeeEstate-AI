@@ -1,5 +1,5 @@
 """
-End-to-End QA Test Suite for Coffee Estate AI Management System
+End-to-End QA Test Suite for TherizoAI Management System
 Tests all 20 QA requirements using FastAPI TestClient against SQLite + Faster R-CNN.
 """
 

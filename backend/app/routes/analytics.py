@@ -104,5 +104,5 @@ def export_reports_csv(
     return StreamingResponse(
         iter([buf.getvalue()]),
         media_type="text/csv",
-        headers={"Content-Disposition": "attachment; filename=coffee_estate_ripeness_report.csv"},
+        headers={"Content-Disposition": "attachment; filename=therizoai_ripeness_report.csv"},
     )

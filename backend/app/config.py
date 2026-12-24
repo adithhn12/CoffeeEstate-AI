@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Dict
 
 class Settings:
-    APP_NAME: str = os.getenv("APP_NAME", "Coffee Estate AI")
+    APP_NAME: str = os.getenv("APP_NAME", "TherizoAI")
     APP_VERSION: str = "1.0.0"
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
     DEBUG: bool = os.getenv("DEBUG", "True").lower() == "true"
@@ -15,7 +15,7 @@ class Settings:
     MODEL_WEIGHTS_DIR: Path = BASE_DIR / "ml" / "weights"
     
     # Database
-    DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR}/coffee_estate.db")
+    DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR}/therizo.db")
     
     # Model configuration
     DEFAULT_MODEL_PATH: str = str(MODEL_WEIGHTS_DIR / "frcnn_best.pth")

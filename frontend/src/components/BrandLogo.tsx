@@ -7,7 +7,7 @@ interface BrandLogoProps {
 }
 
 /**
- * Bespoke SVG emblem for Coffee Estate AI:
+ * Bespoke SVG emblem for TherizoAI:
  * A rounded botanical frame enclosing twin coffee cherries and a coffee leaf.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({

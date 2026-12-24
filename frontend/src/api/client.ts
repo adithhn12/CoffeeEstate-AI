@@ -274,7 +274,7 @@ export const api = {
     const objUrl = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = objUrl;
-    a.download = 'coffee_estate_ripeness_report.csv';
+    a.download = 'therizoai_ripeness_report.csv';
     a.click();
     URL.revokeObjectURL(objUrl);
   },
@@ -371,7 +371,7 @@ export const api = {
     const objUrl = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = objUrl;
-    a.download = 'coffee_estate_harvest_logs.csv';
+    a.download = 'therizoai_harvest_logs.csv';
     a.click();
     URL.revokeObjectURL(objUrl);
   },

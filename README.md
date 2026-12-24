@@ -1,4 +1,4 @@
-# CoffeeEstateAI — An AI-Driven Coffee Harvest Lifecycle Management and Labour Optimisation System
+# TherizoAI — An AI-Driven Coffee Harvest Lifecycle Management and Labour Optimisation System
 
 Manage sampling, picking cycles, staffing, daily weights, wage tickets, expenses and lot dispatch from one estate workspace. See [the season guide](SEASONS.md) for the operating sequence and calculation assumptions.
 
@@ -7,7 +7,7 @@ Manage sampling, picking cycles, staffing, daily weights, wage tickets, expenses
 ## 1. System Architecture
 
 ```text
-CoffeeEstateAI/
+TherizoAI/
 ├── backend/                        # FastAPI Backend
 │   ├── app/
 │   │   ├── config.py               # Paths, upload directories & configuration
